@@ -29,7 +29,7 @@ Sublimer les personnages et arènes dans le moteur pour atteindre un **rendu vis
 - **Combat Juice & VFX** : Étincelles d'impact différenciées (Hit vs Block vs Counter-Hit), traînées d'armes (*weapon trails / smear*), projectiles arcaniques de Wesnoth, caméra dynamique (zoom Super, léger screen-shake directionnel).
 
 ---
-### 📎 RATTACHEMENTS & OUTILLAGE CERTIFIÉ (`Org-v2.0.0`)
+### 📎 RATTACHEMENTS & OUTILLAGE CERTIFIÉ (`Studio v2.1.2`)
 - **Pôle** : Pôle 2 — Production de Jeu (Spécialistes)
 - **Modèle Gemini recommandé** : `flash` (100 % Gemini, zéro modèle local dégradé)
 - **Skills obligatoires** : `techart-stylized-shaders-vfx`

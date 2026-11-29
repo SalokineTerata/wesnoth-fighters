@@ -1,15 +1,19 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""Hook SessionStart : Injecte l'état live réel de studio_v2.db au démarrage de session."""
+"""Hook SessionStart : Injecte l'état live réel de studio_v2.db et l'alerte pause quota au démarrage de session."""
 
 import json
+import os
+import re
 import sqlite3
 import sys
 from pathlib import Path
 
-STUDIO_ROOT = Path(__file__).resolve().parents[2]
+ENV_STUDIO_ROOT = os.environ.get("WESNOTH_STUDIO_ROOT", "").strip()
+STUDIO_ROOT = Path(ENV_STUDIO_ROOT) if ENV_STUDIO_ROOT else Path(__file__).resolve().parents[2]
 DB_PATH = STUDIO_ROOT / "studio" / "data" / "studio_v2.db"
 ORG_JSON = STUDIO_ROOT / "studio" / "data" / "org_version.json"
+PAUSE_LOCK_FILE = STUDIO_ROOT / "studio" / "data" / "studio_paused.lock"
 
 
 def main():
@@ -18,17 +22,38 @@ def main():
     except Exception:
         pass
 
-    org_version = "Org-v2.0.0"
+    raw_org_version = "v2.1.2"
     if ORG_JSON.exists():
         try:
-            org_version = json.loads(ORG_JSON.read_text(encoding="utf-8")).get("org_version", org_version)
+            raw_org_version = json.loads(ORG_JSON.read_text(encoding="utf-8")).get("org_version", raw_org_version)
         except Exception:
             pass
+    studio_version = re.sub(r"^Org-", "", str(raw_org_version or "v2.1.2"), flags=re.IGNORECASE)
 
-    lines = [
-        f"[STUDIO v2.0 LIVE CONTEXT — {org_version}]",
+    lines = []
+    if PAUSE_LOCK_FILE.exists():
+        lock_meta = {}
+        try:
+            loaded = json.loads(PAUSE_LOCK_FILE.read_text(encoding="utf-8"))
+            if isinstance(loaded, dict):
+                lock_meta = loaded
+        except Exception:
+            lock_meta = {}
+        lock_reason = lock_meta.get("reason") or "Verrou studio_paused.lock actif (PAUSED_QUOTA_GEMINI)."
+        lock_source = lock_meta.get("quota_source") or "unknown"
+        lock_resets = lock_meta.get("gemini_resets_utc") or "Inconnu"
+        lines.extend([
+            "[ALERTE CRITIQUE — PAUSE QUOTA GEMINI ACTIVE]",
+            f"Raison : {lock_reason}",
+            f"Source quota : {lock_source} | Reset Gemini (UTC) : {lock_resets}",
+            "BLOCAGE ACTIF : Aucune mutation (write_file, edit_file, run_command ou outil MCP d'écriture) n'est autorisée tant que `check_quota.bat --once` n'a pas levé le verrou `studio/data/studio_paused.lock`.",
+            "---",
+        ])
+
+    lines.extend([
+        f"[WESNOTH FIGHTERS STUDIO — {studio_version}]",
         f"Workspace : {STUDIO_ROOT}",
-    ]
+    ])
 
     if DB_PATH.exists():
         try:
@@ -42,10 +67,12 @@ def main():
             adrs = cur.execute("SELECT COUNT(*) FROM adr_decisions WHERE status = 'ACCEPTED'").fetchone()[0]
             vetos = cur.execute("SELECT COUNT(*) FROM qa_reviews WHERE verdict = 'VETO'").fetchone()[0]
             conn.close()
+            active_ver = state.get("active_version", "v1.1")
+            active_phase = state.get("active_phase", "PHASE_0_PREFLIGHT")
+            studio_status = state.get("studio_status", "READY")
             lines.append(
-                f"Version cible : {state.get('active_version', 'v1.1')} | "
-                f"Phase : {state.get('active_phase', 'PHASE_0_PREFLIGHT')} | "
-                f"Statut : {state.get('studio_status', 'READY')}"
+                f"Wesnoth Fighters : {active_ver} (Stage / Phase : {active_phase}) | "
+                f"Statut : {studio_status}"
             )
             lines.append(
                 f"PAG ouvertes : {open_tasks} | ADR validés : {adrs} | Vetos QA cumulés : {vetos}"

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-Serveur HTTP Live du Cockpit Visuel — Wesnoth Fighters Studio v2.0 (Port 8090).
+Serveur HTTP Live du Cockpit Visuel — Wesnoth Fighters Studio (Port 8090).
 Sert l'interface SPA cockpit/, expose l'API temps réel /api/snapshot (SQLite + .agents/),
 sert les preuves visuelles /evidence/... et génère les pages complètes de rapport QA /qa-report?id=<review_id>.
 """
@@ -500,7 +500,7 @@ def build_qa_report_html(review_row: dict) -> str:
     {md_section_html}
 
     <footer class="footer">
-      <span>Wesnoth Fighters Studio v2.0 • Rapport QA #{rid} ({html.escape(version)} • Stage #{build_stage})</span>
+      <span>Wesnoth Fighters Studio • Rapport QA #{rid} ({html.escape(version)} • Stage #{build_stage})</span>
       <span>Source de vérité : <code>studio/data/studio_v2.db</code></span>
     </footer>
   </div>
@@ -558,7 +558,7 @@ class CockpitHandler(SimpleHTTPRequestHandler):
             return
 
         if parsed.path == "/api/health":
-            body = json.dumps({"status": "ok", "studio": "Wesnoth Fighters Studio v2.0"}).encode("utf-8")
+            body = json.dumps({"status": "ok", "studio": "Wesnoth Fighters Studio"}).encode("utf-8")
             self.send_response(200)
             self.send_header("Content-Type", "application/json; charset=utf-8")
             self.send_header("Content-Length", str(len(body)))
@@ -622,7 +622,7 @@ def main():
     port = int(os.environ.get("WESNOTH_COCKPIT_PORT", "8090"))
     org_introspector.build_snapshot(write_file=True)
     server = ThreadingHTTPServer(("127.0.0.1", port), CockpitHandler)
-    print(f"[Cockpit v2.0] Serveur Live démarré sur http://127.0.0.1:{port}/", flush=True)
+    print(f"[Cockpit] Serveur Live démarré sur http://127.0.0.1:{port}/", flush=True)
     try:
         server.serve_forever()
     except KeyboardInterrupt:

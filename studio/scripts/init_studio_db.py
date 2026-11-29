@@ -133,7 +133,7 @@ def init_db():
     conn.executescript(SCHEMA_SQL)
 
     default_state = {
-        "studio_name": "Wesnoth Fighters Studio v2.0",
+        "studio_name": "Wesnoth Fighters Studio",
         "org_version": "Org-v2.0.0",
         "active_version": "v1.1",
         "active_epoch": "1",
@@ -162,12 +162,12 @@ def init_db():
             "v1.1",
             "CRITICAL",
             "TODO",
-            "Architecture Studio v2.0",
+            "Architecture Studio",
         ),
         (
             "PAG-V11-SECOPS-01",
             "Certification SecOps Initiale & Resynchronisation GitHub main",
-            "Vérifier 0 fuite de secret/PAT, valider .gitignore, puis autoriser ops-devops-git-release à synchroniser Studio v2.0 sur la branche main de wesnoth-fighters.",
+            "Vérifier 0 fuite de secret/PAT, valider .gitignore, puis autoriser ops-devops-git-release à synchroniser Wesnoth Fighters Studio sur la branche main de wesnoth-fighters.",
             "Pôle 4 — Transverse",
             "ops-secops-compliance",
             "v1.1",
@@ -259,7 +259,7 @@ def init_db():
                 {
                     "version": "Org-v2.0.0",
                     "timestamp": now,
-                    "reason": "Refonte complète Studio v2.0 : 6 Pôles, 26 Agents spécialisés, séparation Delivery vs DRA, Pôle Veille Autorité Mondiale, Red Team QA Adversariale, MCO dégroupé (Infra/SecOps/DevOps/BI), Hooks déterministes & Cockpit Visuel Live.",
+                    "reason": "Refonte complète Wesnoth Fighters Studio : 6 Pôles, 26 Agents spécialisés, séparation Delivery vs DRA, Pôle Veille Autorité Mondiale, Red Team QA Adversariale, MCO dégroupé (Infra/SecOps/DevOps/BI), Hooks déterministes & Cockpit Visuel Live.",
                 }
             ],
         }

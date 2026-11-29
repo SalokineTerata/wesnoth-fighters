@@ -1,21 +1,23 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-Sentinelle Quota 100 % Gemini (check_quota.bat — Cycle 90s — Invariant 8).
+Sentinelle Quota 100 % Gemini (check_quota.bat — Cycle 30s — Invariant 8).
 
 Gouvernance stricte :
-  - Le studio tourne EXCLUSIVEMENT sur les modèles Gemini prévus par l'Organigramme Agentique
-    (7 Pro = gemini-4-neon-xhigh / gemini-4-hydrogen-xhigh ; 19 Flash = gemini-3.8-flash-high / gemini-4-hydrogen-high).
+  - Le studio tourne EXCLUSIVEMENT sur les modèles Gemini 4 prévus par l'Organigramme Agentique
+    (1 Carbon DRA : gemini-4-carbon-high • 7 Neon Pro : gemini-4-neon-xhigh • 20 Hydrogen : gemini-4-hydrogen-high).
   - Aucune bascule vers Claude, GPT, Argon ou modèle local dégradé.
-  - 2 états déterministes uniquement :
-      1. ACTIVE_GEMINI_100PCT : Quota Gemini disponible (> 0% ou AI Credits actifs sans erreur 429).
-         Le verrou studio/data/studio_paused.lock est absent et le studio exécute normalement.
-      2. PAUSED_QUOTA_GEMINI  : Erreur quota/429 détectée (RESOURCE_EXHAUSTED, 429, rate limit) OU
-         quota Gemini à 0% (sans AI Credits actifs). Le verrou studio/data/studio_paused.lock est posé
-         de manière déterministe et le studio est mis en pause.
-  - Reprise automatique : dès que le quota Gemini revient (> 0% ou horodatage quota_resets atteint
-    sans nouvelle erreur 429), la sentinelle lève studio_paused.lock, repasse studio_status en
-    ACTIVE_GEMINI_100PCT et relance le studio (rafraîchissement Cockpit + journal de reprise).
+  - 3 états déterministes :
+      1. ACTIVE_GEMINI_100PCT : Télémétrie fraîche confirmant quota Gemini > 0 % (ou AI Credits actifs)
+         sans erreur 429 plus récente. Verrou studio/data/studio_paused.lock absent.
+      2. PAUSED_QUOTA_GEMINI  : Erreur 429 / RESOURCE_EXHAUSTED / quota exhausted détectée (JSONL ou SQLite)
+         OU quota Gemini <= 0 % (AI Credits OFF) sans reset postérieur. Pose déterministe de
+         studio/data/studio_paused.lock avec métadonnées horodatées + mise à jour SQLite.
+      3. UNKNOWN_NO_TELEMETRY : Aucune télémétrie quota fraîche dans les ~15 transcripts récents.
+         Exposition honnête de "UNKNOWN" (source="no_recent_telemetry") sans faux 100 % ni fausse pause.
+  - Reprise automatique : dès qu'une télémétrie fraîche postérieure montre un quota > 0 % (ou que
+    l'horodatage quota_resets postérieur à l'erreur est atteint sans nouvelle erreur 429), la sentinelle
+    supprime studio_paused.lock et restaure studio_status.
 """
 
 import argparse
@@ -33,27 +35,65 @@ PAUSE_LOCK_FILE = STUDIO_ROOT / "studio" / "data" / "studio_paused.lock"
 QUOTA_LOG_FILE = STUDIO_ROOT / "studio" / "data" / "quota_daemon.log"
 BRAIN_ROOT = Path.home() / ".gemini" / "antigravity" / "brain"
 
+CHECK_INTERVAL_SECONDS = 30
+MAX_TRANSCRIPTS_SCAN = 15
+TRANSCRIPT_TAIL_BYTES = 524288
+TELEMETRY_FRESHNESS_SECONDS = 6 * 3600
+ERROR_FRESHNESS_SECONDS = 5 * 3600
+
 GEMINI_DRA_MODEL = "gemini-4-carbon-high"
 GEMINI_PRO_MODEL = "gemini-4-neon-xhigh"
 GEMINI_FLASH_MODEL = "gemini-4-hydrogen-high"
 
-GEMINI_MODEL_KEYS = (
+ACTIVE_STUDIO_MODELS = (
     "gemini-4-carbon-high",
-    "gemini-4-carbon-medium",
     "gemini-4-neon-xhigh",
     "gemini-4-neon-high",
     "gemini-4-neon-medium",
     "gemini-4-hydrogen-xhigh",
     "gemini-4-hydrogen-high",
     "gemini-4-hydrogen-medium",
+)
+
+GEMINI_MODEL_KEYS = (
+    "gemini-4-carbon-high",
+    "gemini-4-carbon-medium",
+    "gemini-4-carbon-low",
+    "gemini-4-neon-xhigh",
+    "gemini-4-neon-high",
+    "gemini-4-neon-medium",
+    "gemini-4-neon-low",
+    "gemini-4-hydrogen-xhigh",
+    "gemini-4-hydrogen-high",
+    "gemini-4-hydrogen-medium",
+    "gemini-4-hydrogen-low",
     "gemini-3.8-flash-high",
     "gemini-3.8-flash-medium",
+    "gemini-3.8-flash-low",
+    "gemini-4-argon-high",
+    "gemini-4-argon-medium",
+    "gemini-4-argon-low",
 )
 
 QUOTA_ERROR_RE = re.compile(
-    r"(?:429|RESOURCE_EXHAUSTED|quota\s+exhausted|out\s+of\s+quota|rate\s*limit\s*exceeded|too\s+many\s+requests)",
+    r"(?:HTTP\s*429|\bcode\s*429\b|RESOURCE_EXHAUSTED|quota\s+exhausted|exhausted\s+your\s+capacity|"
+    r"out\s+of\s+quota|rate\s*limit\s*exceeded|too\s+many\s+requests)",
     re.IGNORECASE,
 )
+
+QUOTA_ALERT_RE = re.compile(
+    r"\[quota\]\s+model\s+([A-Za-z0-9._-]+)\s+.*?(\d+(?:\.\d+)?)\s*%\s+remaining"
+    r"(?:,\s*resets\s+at\s+([0-9T:\-\.Z+]+))?",
+    re.IGNORECASE,
+)
+
+MODEL_QUOTA_ENTRY_RE = re.compile(
+    r'"(gemini-[a-z0-9._-]+)"\s*:\s*\{\s*"quota_remaining"\s*:\s*"(\d+(?:\.\d+)?)\s*%"'
+    r'(?:\s*,\s*"quota_resets"\s*:\s*"([^"]*)")?\s*\}',
+    re.IGNORECASE,
+)
+
+QUOTA_NOTE_RE = re.compile(r'"quota_note"\s*:\s*"([^"]*)"')
 
 
 def parse_pct(val) -> float:
@@ -81,83 +121,240 @@ def parse_iso_utc(ts_str: str):
         return None
 
 
-def inspect_latest_gemini_quota(now_utc: datetime) -> dict:
-    """Lit le dernier dump de quotas Gemini dans les transcripts Antigravity."""
-    result = {
-        "gemini_quota_pct": 100.0,
-        "gemini_resets_utc": None,
-        "ai_credits_on": False,
-        "restored_by_reset_timer": False,
-        "source": "default_gemini_nominal",
+def _is_inter_agent_message(content: str) -> bool:
+    """Ignore les messages inter-agents [Message] timestamp=... pour éviter les faux positifs."""
+    return "[Message] timestamp=" in content
+
+
+def _is_code_or_test_dump(content: str) -> bool:
+    """Ignore les lectures de code/tests et sorties run_command pour ne pas confondre des fixtures avec de la télémétrie réelle."""
+    if content.startswith("Created At:") and "\nShowing lines " in content[:400]:
+        return True
+    if "Command exited with code " in content[:500] or "\nCommand output:\n" in content[:500]:
+        return True
+    if "def test_" in content or "QUOTA_ERROR_RE" in content:
+        return True
+    return False
+
+
+def _read_tail_lines(tpath: Path, max_bytes: int = TRANSCRIPT_TAIL_BYTES) -> list[str]:
+    size = tpath.stat().st_size
+    with open(tpath, "rb") as f:
+        if size > max_bytes:
+            f.seek(size - max_bytes)
+            chunk = f.read().decode("utf-8", errors="ignore")
+            lines = chunk.splitlines()
+            return lines[1:] if len(lines) > 1 else lines
+        chunk = f.read().decode("utf-8", errors="ignore")
+        return chunk.splitlines()
+
+
+def _extract_quotas_from_content(content: str, now_utc: datetime, entry_dt: datetime) -> dict | None:
+    """
+    Extrait les quotas Gemini par modèle depuis un dump `quotas` même avec guillemets échappés,
+    accolades imbriquées ou troncature `<truncated ... bytes>` au milieu du JSON.
+    """
+    if _is_code_or_test_dump(content):
+        return None
+    if '"quotas"' not in content and '\\"quotas\\"' not in content and '"quota_remaining"' not in content and '\\"quota_remaining\\"' not in content:
+        return None
+
+    clean_txt = content.replace('\\"', '"') if '\\"' in content else content
+    matches = list(MODEL_QUOTA_ENTRY_RE.finditer(clean_txt))
+    if not matches:
+        return None
+
+    parsed_models = {}
+    for m in matches:
+        model_name = m.group(1).lower()
+        pct = float(m.group(2))
+        reset_str = m.group(3) or None
+        reset_dt = parse_iso_utc(reset_str)
+        restored = False
+        if pct <= 0.0 and reset_dt is not None and now_utc >= reset_dt and reset_dt > entry_dt:
+            pct = 100.0
+            restored = True
+        parsed_models[model_name] = {
+            "pct": pct,
+            "reset_str": reset_str,
+            "reset_dt": reset_dt,
+            "restored": restored,
+        }
+
+    active_entries = [parsed_models[k] for k in ACTIVE_STUDIO_MODELS if k in parsed_models]
+    selected = active_entries if active_entries else [
+        parsed_models[k] for k in GEMINI_MODEL_KEYS if k in parsed_models
+    ]
+    if not selected:
+        selected = list(parsed_models.values())
+
+    pct_val = round(min(x["pct"] for x in selected), 1)
+    resets = [x["reset_str"] for x in selected if x["reset_str"]]
+    restored_any = any(x["restored"] for x in selected)
+    note_m = QUOTA_NOTE_RE.search(clean_txt)
+    ai_credits_on = bool(note_m and "AI credits are on" in note_m.group(1))
+
+    return {
+        "pct": pct_val,
+        "reset_str": resets[0] if resets else None,
+        "ai_credits_on": ai_credits_on,
+        "restored_by_reset_timer": restored_any,
+        "models_matched": len(selected),
     }
-    if not BRAIN_ROOT.exists():
-        return result
+
+
+def scan_transcripts_telemetry(
+    now_utc: datetime,
+    brain_root: Path | None = None,
+    max_files: int = MAX_TRANSCRIPTS_SCAN,
+) -> dict:
+    """
+    Scanne les ~15 transcripts JSONL les plus récents pour détecter :
+      - les erreurs réelles 429 / RESOURCE_EXHAUSTED / quota exhausted (ERROR_MESSAGE / SYSTEM_MESSAGE)
+      - les alertes [quota] model ... (X% remaining, resets at ...)
+      - les dumps quotas (même échappés, imbriqués ou tronqués par <truncated ... bytes>).
+    """
+    root = brain_root if brain_root is not None else BRAIN_ROOT
+    empty = {
+        "latest_quota": None,
+        "latest_error": None,
+        "scanned_files": 0,
+    }
+    if not root.exists():
+        return empty
 
     candidates = []
-    for p in BRAIN_ROOT.glob("*/.system_generated/logs/transcript.jsonl"):
+    for p in root.glob("*/.system_generated/logs/transcript.jsonl"):
         try:
             candidates.append((p.stat().st_mtime, p))
         except OSError:
             continue
     candidates.sort(key=lambda x: x[0], reverse=True)
 
-    # Cherche le dernier objet JSON contenant "quotas":{...} (avec ou sans "quota_note")
-    pattern = re.compile(r'\{"models":\[.*?\],"display_names":\{.*?\},"quotas":(\{.*?\})(?:,"quota_note":"([^"]*)")?\}')
-    for mtime, tpath in candidates[:4]:
+    quota_snapshots = []
+    error_events = []
+    scanned = 0
+
+    for mtime, tpath in candidates[:max_files]:
+        scanned += 1
+        conv_id = tpath.parent.parent.parent.name
+        fallback_dt = datetime.fromtimestamp(mtime, tz=timezone.utc)
         try:
-            size = tpath.stat().st_size
-            with open(tpath, "rb") as f:
-                if size > 262144:
-                    f.seek(size - 262144)
-                chunk = f.read().decode("utf-8", errors="ignore")
-            matches = list(pattern.finditer(chunk))
-            if not matches:
-                continue
-            last_m = matches[-1]
-            raw_quotas = last_m.group(1)
-            quota_note = last_m.group(2) or ""
-            if '\\"' in raw_quotas:
-                raw_quotas = raw_quotas.encode("utf-8").decode("unicode_escape")
-            quotas_dict = json.loads(raw_quotas)
-
-            pcts = []
-            resets = []
-            restored = False
-            for k in GEMINI_MODEL_KEYS:
-                info = quotas_dict.get(k)
-                if not isinstance(info, dict):
-                    continue
-                pct = parse_pct(info.get("quota_remaining", "0%"))
-                reset_str = info.get("quota_resets")
-                reset_dt = parse_iso_utc(reset_str)
-                if pct <= 0.0 and reset_dt is not None and now_utc >= reset_dt:
-                    pct = 100.0
-                    restored = True
-                pcts.append(pct)
-                if reset_str:
-                    resets.append(reset_str)
-
-            result["gemini_quota_pct"] = round(max(pcts), 1) if pcts else 0.0
-            result["gemini_resets_utc"] = resets[0] if resets else None
-            result["ai_credits_on"] = "AI credits are on" in quota_note
-            result["restored_by_reset_timer"] = restored
-            result["source"] = f"transcript:{tpath.parent.parent.parent.name}"
-            return result
-        except Exception:
+            lines = _read_tail_lines(tpath)
+        except OSError:
             continue
-    return result
+
+        for raw_line in lines:
+            line = raw_line.strip()
+            if not line or not line.startswith("{"):
+                continue
+            try:
+                obj = json.loads(line)
+            except Exception:
+                continue
+
+            entry_type = str(obj.get("type") or "")
+            created_str = obj.get("created_at")
+            entry_dt = parse_iso_utc(created_str) or fallback_dt
+            ts_iso = entry_dt.isoformat()
+            content = str(obj.get("content") or "")
+            err_field = str(obj.get("error") or "")
+
+            # 1. Erreurs réelles 429 / RESOURCE_EXHAUSTED / quota exhausted
+            if entry_type == "ERROR_MESSAGE":
+                combined_err = f"{err_field} {content}".strip()
+                if combined_err and QUOTA_ERROR_RE.search(combined_err):
+                    error_events.append({
+                        "detected": True,
+                        "dt": entry_dt,
+                        "timestamp_utc": ts_iso,
+                        "error_msg": combined_err[:240],
+                        "source": "jsonl_429",
+                        "transcript_id": conv_id,
+                    })
+                continue
+
+            if entry_type == "SYSTEM_MESSAGE":
+                if _is_inter_agent_message(content):
+                    continue
+                if QUOTA_ERROR_RE.search(content):
+                    error_events.append({
+                        "detected": True,
+                        "dt": entry_dt,
+                        "timestamp_utc": ts_iso,
+                        "error_msg": content.replace("\n", " ")[:240],
+                        "source": "jsonl_429",
+                        "transcript_id": conv_id,
+                    })
+                m_alert = QUOTA_ALERT_RE.search(content)
+                if m_alert:
+                    model_name = m_alert.group(1).lower()
+                    if model_name.startswith("gemini-"):
+                        pct = float(m_alert.group(2))
+                        reset_str = m_alert.group(3)
+                        reset_dt = parse_iso_utc(reset_str)
+                        restored = False
+                        if pct <= 0.0 and reset_dt is not None and now_utc >= reset_dt and reset_dt > entry_dt:
+                            pct = 100.0
+                            restored = True
+                        quota_snapshots.append({
+                            "dt": entry_dt,
+                            "timestamp_utc": ts_iso,
+                            "pct": round(pct, 1),
+                            "reset_str": reset_str,
+                            "reset_dt": reset_dt,
+                            "ai_credits_on": False,
+                            "restored_by_reset_timer": restored,
+                            "source": "jsonl_quota_alert",
+                            "transcript_id": conv_id,
+                            "model": model_name,
+                        })
+                continue
+
+            # 2. Dumps JSON "quotas" dans GENERIC (même tronqués ou échappés)
+            q_extracted = _extract_quotas_from_content(content, now_utc, entry_dt)
+            if q_extracted is not None:
+                reset_dt = parse_iso_utc(q_extracted["reset_str"])
+                quota_snapshots.append({
+                    "dt": entry_dt,
+                    "timestamp_utc": ts_iso,
+                    "pct": q_extracted["pct"],
+                    "reset_str": q_extracted["reset_str"],
+                    "reset_dt": reset_dt,
+                    "ai_credits_on": q_extracted["ai_credits_on"],
+                    "restored_by_reset_timer": q_extracted["restored_by_reset_timer"],
+                    "source": "jsonl_quotas_dump",
+                    "transcript_id": conv_id,
+                })
+
+    fresh_quotas = []
+    for q in quota_snapshots:
+        age_sec = (now_utc - q["dt"]).total_seconds()
+        reset_dt = q.get("reset_dt")
+        if age_sec <= TELEMETRY_FRESHNESS_SECONDS or (reset_dt is not None and reset_dt > now_utc):
+            fresh_quotas.append(q)
+
+    fresh_errors = [
+        e for e in error_events
+        if (now_utc - e["dt"]).total_seconds() <= ERROR_FRESHNESS_SECONDS
+    ]
+
+    latest_quota = max(fresh_quotas, key=lambda x: x["dt"]) if fresh_quotas else None
+    latest_error = max(fresh_errors, key=lambda x: x["dt"]) if fresh_errors else None
+    return {
+        "latest_quota": latest_quota,
+        "latest_error": latest_error,
+        "scanned_files": scanned,
+    }
 
 
-def detect_recent_quota_error(now_utc: datetime, reset_utc_str: str = None) -> dict:
-    """
-    Détecte de manière déterministe une erreur quota/429 récente dans SQLite (telemetry_events).
-    Une erreur antérieure à l'horodatage de reset Gemini est considérée expirée/résolue.
-    """
-    if not DB_PATH.exists():
-        return {"detected": False, "error_msg": None, "timestamp_utc": None}
+def detect_recent_sqlite_quota_error(now_utc: datetime, db_path: Path | None = None) -> dict | None:
+    """Détecte une erreur quota/429 récente dans SQLite (telemetry_events)."""
+    target_db = db_path if db_path is not None else DB_PATH
+    if not target_db.exists():
+        return None
 
-    reset_dt = parse_iso_utc(reset_utc_str)
-    conn = sqlite3.connect(str(DB_PATH))
+    conn = sqlite3.connect(str(target_db))
     conn.row_factory = sqlite3.Row
     try:
         rows = conn.execute(
@@ -166,91 +363,218 @@ def detect_recent_quota_error(now_utc: datetime, reset_utc_str: str = None) -> d
         ).fetchall()
     except sqlite3.Error:
         conn.close()
-        return {"detected": False, "error_msg": None, "timestamp_utc": None}
+        return None
     conn.close()
 
     for r in rows:
-        msg = f"{r['status'] or ''} {r['error_msg'] or ''}"
+        msg = f"{r['status'] or ''} {r['error_msg'] or ''}".strip()
         if QUOTA_ERROR_RE.search(msg):
             ev_dt = parse_iso_utc(r["timestamp_utc"])
-            # Si le reset Gemini a eu lieu APRÈS l'erreur, le quota est revenu
-            if reset_dt and ev_dt and now_utc >= reset_dt and reset_dt > ev_dt:
+            if ev_dt is None:
                 continue
-            # Ignorer une vieille erreur de plus de 5 heures
-            if ev_dt and (now_utc - ev_dt).total_seconds() > 18000:
+            if (now_utc - ev_dt).total_seconds() > ERROR_FRESHNESS_SECONDS:
                 continue
             return {
                 "detected": True,
+                "dt": ev_dt,
                 "error_msg": (r["error_msg"] or r["status"] or "429 RESOURCE_EXHAUSTED")[:240],
                 "timestamp_utc": r["timestamp_utc"],
+                "source": "sqlite_429",
             }
-    return {"detected": False, "error_msg": None, "timestamp_utc": None}
+    return None
 
 
-def evaluate_gemini_state(now_utc: datetime, forced_error: str = None, forced_quota: float = None) -> dict:
-    q = inspect_latest_gemini_quota(now_utc)
+def _read_existing_lock(pause_lock_file: Path) -> dict | None:
+    if not pause_lock_file.exists():
+        return None
+    try:
+        return json.loads(pause_lock_file.read_text(encoding="utf-8"))
+    except Exception:
+        return None
+
+
+def evaluate_gemini_state(
+    now_utc: datetime,
+    forced_error: str = None,
+    forced_quota: float = None,
+    *,
+    brain_root: Path | None = None,
+    db_path: Path | None = None,
+    pause_lock_file: Path | None = None,
+) -> dict:
+    """
+    Évalue de manière déterministe l'état quota Gemini sans jamais inventer un faux 100 %.
+    """
+    lock_path = pause_lock_file if pause_lock_file is not None else PAUSE_LOCK_FILE
+    scan = scan_transcripts_telemetry(now_utc, brain_root=brain_root)
+    latest_q = scan["latest_quota"]
+
     if forced_quota is not None:
-        q["gemini_quota_pct"] = float(forced_quota)
-        q["ai_credits_on"] = False
-        q["source"] = "cli_override"
+        latest_q = {
+            "dt": now_utc,
+            "timestamp_utc": now_utc.isoformat(),
+            "pct": float(forced_quota),
+            "reset_str": None,
+            "reset_dt": None,
+            "ai_credits_on": False,
+            "restored_by_reset_timer": False,
+            "source": "cli_override",
+        }
 
-    err = detect_recent_quota_error(now_utc, q.get("gemini_resets_utc"))
+    # Fusionner erreurs JSONL et erreurs SQLite, en gardant la plus récente
+    err_candidates = []
+    if scan["latest_error"]:
+        err_candidates.append(scan["latest_error"])
+    sql_err = detect_recent_sqlite_quota_error(now_utc, db_path=db_path)
+    if sql_err:
+        err_candidates.append(sql_err)
+    latest_err = max(err_candidates, key=lambda x: x["dt"]) if err_candidates else None
+
     if forced_error:
-        err = {"detected": True, "error_msg": forced_error, "timestamp_utc": now_utc.isoformat()}
+        latest_err = {
+            "detected": True,
+            "dt": now_utc,
+            "error_msg": forced_error,
+            "timestamp_utc": now_utc.isoformat(),
+            "source": "cli_override",
+        }
 
-    # Règle déterministe 100 % Gemini :
-    # - Erreur 429/RESOURCE_EXHAUSTED détectée -> PAUSE
-    # - Quota Gemini == 0% ET AI Credits OFF -> PAUSE
-    # - Sinon (Quota Gemini > 0% OU AI Credits ON sans erreur 429) -> ACTIF 100 % GEMINI
-    if err["detected"]:
+    # Déterminer le reset timer connu (depuis télémétrie ou lock existant)
+    known_reset_str = latest_q.get("reset_str") if latest_q else None
+    if not known_reset_str:
+        lock_meta = _read_existing_lock(lock_path)
+        if lock_meta and lock_meta.get("gemini_resets_utc"):
+            known_reset_str = lock_meta.get("gemini_resets_utc")
+    known_reset_dt = parse_iso_utc(known_reset_str)
+
+    # Vérifier si une erreur 429 antérieure a été résolue par :
+    # (1) une télémétrie fraîche postérieure avec quota > 0 % (ou AI Credits ON)
+    # (2) un reset timer postérieur à l'erreur déjà dépassé
+    active_err = None
+    if latest_err:
+        err_dt = latest_err["dt"]
+        superseded_by_fresh_quota = (
+            latest_q is not None
+            and latest_q["dt"] > err_dt
+            and (latest_q["pct"] > 0.0 or latest_q["ai_credits_on"])
+        )
+        expired_by_reset = (
+            known_reset_dt is not None
+            and now_utc >= known_reset_dt
+            and known_reset_dt > err_dt
+        )
+        if not superseded_by_fresh_quota and not expired_by_reset:
+            active_err = latest_err
+
+    if active_err is not None:
         paused = True
-        reason = f"Erreur quota Gemini détectée ({err['error_msg']}) -> Mise en pause déterministe du studio."
-    elif q["gemini_quota_pct"] <= 0.0 and not q["ai_credits_on"]:
+        status = "PAUSED_QUOTA_GEMINI"
+        pct_out = 0.0 if latest_q is None else latest_q["pct"]
+        source_out = active_err["source"]
+        telemetry_at_utc = active_err["timestamp_utc"]
+        ai_credits_on = bool(latest_q and latest_q["ai_credits_on"])
+        restored = False
+        err_info = {
+            "detected": True,
+            "error_msg": active_err["error_msg"],
+            "timestamp_utc": active_err["timestamp_utc"],
+        }
+        reason = f"Erreur quota Gemini détectée ({active_err['source']}: {active_err['error_msg']}) -> Mise en pause déterministe du studio."
+    elif latest_q is None:
+        paused = False
+        status = "UNKNOWN_NO_TELEMETRY"
+        pct_out = None
+        source_out = "no_recent_telemetry"
+        telemetry_at_utc = None
+        ai_credits_on = False
+        restored = False
+        err_info = {"detected": False, "error_msg": None, "timestamp_utc": None}
+        reason = (
+            f"Aucune télémétrie quota récente dans les {scan['scanned_files']} transcript(s) JSONL "
+            f"-> Quota UNKNOWN (pas de fausse pause ni de faux 100 %)."
+        )
+    elif latest_q["pct"] <= 0.0 and not latest_q["ai_credits_on"]:
         paused = True
-        reset_info = f" (reset prévu {q['gemini_resets_utc']})" if q.get("gemini_resets_utc") else ""
-        reason = f"Quota Gemini à 0% (AI Credits inactifs){reset_info} -> Mise en pause déterministe du studio."
+        status = "PAUSED_QUOTA_GEMINI"
+        pct_out = latest_q["pct"]
+        source_out = latest_q["source"]
+        telemetry_at_utc = latest_q["timestamp_utc"]
+        ai_credits_on = False
+        restored = False
+        err_info = {"detected": False, "error_msg": None, "timestamp_utc": None}
+        reset_info = f" (reset prévu {known_reset_str})" if known_reset_str else ""
+        reason = f"Quota Gemini à 0% ({source_out}, AI Credits inactifs){reset_info} -> Mise en pause déterministe du studio."
     else:
         paused = False
-        if q["gemini_quota_pct"] > 0.0:
-            reason = f"Quota Gemini disponible ({q['gemini_quota_pct']:.0f}%) -> Studio actif 100 % Gemini."
+        status = "ACTIVE_GEMINI_100PCT"
+        pct_out = latest_q["pct"]
+        source_out = latest_q["source"]
+        telemetry_at_utc = latest_q["timestamp_utc"]
+        ai_credits_on = latest_q["ai_credits_on"]
+        restored = latest_q["restored_by_reset_timer"]
+        err_info = {"detected": False, "error_msg": None, "timestamp_utc": None}
+        if pct_out > 0.0:
+            reason = f"Quota Gemini disponible ({pct_out:.0f}%, source={source_out}) -> Studio actif 100 % Gemini."
         else:
-            reason = "AI Credits actifs sans erreur 429 -> Studio actif 100 % Gemini."
+            reason = f"AI Credits actifs sans erreur 429 (source={source_out}) -> Studio actif 100 % Gemini."
 
     return {
         "paused": paused,
-        "status": "PAUSED_QUOTA_GEMINI" if paused else "ACTIVE_GEMINI_100PCT",
+        "status": status,
         "reason": reason,
-        "gemini_quota_pct": q["gemini_quota_pct"],
-        "gemini_resets_utc": q["gemini_resets_utc"],
-        "ai_credits_on": q["ai_credits_on"],
-        "restored_by_reset_timer": q["restored_by_reset_timer"],
-        "quota_error": err,
-        "quota_source": q["source"],
+        "gemini_quota_pct": pct_out,
+        "gemini_resets_utc": known_reset_str,
+        "ai_credits_on": ai_credits_on,
+        "restored_by_reset_timer": restored,
+        "quota_error": err_info,
+        "quota_source": source_out,
+        "telemetry_at_utc": telemetry_at_utc,
+        "scanned_transcripts": scan["scanned_files"],
+        "dra_model": GEMINI_DRA_MODEL,
         "pro_model": GEMINI_PRO_MODEL,
         "flash_model": GEMINI_FLASH_MODEL,
     }
 
 
-def apply_deterministic_state(decision: dict) -> dict:
-    now_iso = datetime.now(timezone.utc).isoformat()
-    was_paused = PAUSE_LOCK_FILE.exists()
-    if not was_paused and SENTINEL_FILE.exists():
+def apply_deterministic_state(
+    decision: dict,
+    *,
+    now_utc: datetime | None = None,
+    db_path: Path | None = None,
+    sentinel_file: Path | None = None,
+    pause_lock_file: Path | None = None,
+    quota_log_file: Path | None = None,
+    refresh_cockpit: bool = True,
+) -> dict:
+    now_dt = now_utc or datetime.now(timezone.utc)
+    now_iso = now_dt.isoformat()
+
+    target_db = db_path if db_path is not None else DB_PATH
+    target_sentinel = sentinel_file if sentinel_file is not None else SENTINEL_FILE
+    target_lock = pause_lock_file if pause_lock_file is not None else PAUSE_LOCK_FILE
+    target_log = quota_log_file if quota_log_file is not None else QUOTA_LOG_FILE
+
+    was_paused = target_lock.exists()
+    if not was_paused and target_sentinel.exists():
         try:
-            old = json.loads(SENTINEL_FILE.read_text(encoding="utf-8"))
+            old = json.loads(target_sentinel.read_text(encoding="utf-8"))
             was_paused = old.get("status") == "PAUSED_QUOTA_GEMINI"
         except Exception:
             pass
 
     if decision["paused"]:
         transition = "STUDIO_PAUSED" if not was_paused else "STILL_PAUSED"
-        PAUSE_LOCK_FILE.parent.mkdir(parents=True, exist_ok=True)
-        PAUSE_LOCK_FILE.write_text(
+        target_lock.parent.mkdir(parents=True, exist_ok=True)
+        target_lock.write_text(
             json.dumps(
                 {
                     "paused_at_utc": now_iso,
                     "status": "PAUSED_QUOTA_GEMINI",
                     "reason": decision["reason"],
+                    "quota_source": decision["quota_source"],
+                    "gemini_quota_pct": decision["gemini_quota_pct"],
                     "gemini_resets_utc": decision["gemini_resets_utc"],
+                    "telemetry_at_utc": decision.get("telemetry_at_utc"),
                 },
                 indent=2,
                 ensure_ascii=False,
@@ -258,27 +582,34 @@ def apply_deterministic_state(decision: dict) -> dict:
             encoding="utf-8",
         )
     else:
-        transition = "STUDIO_RESUMED" if was_paused else "ACTIVE_OK"
-        if PAUSE_LOCK_FILE.exists():
+        if was_paused:
+            transition = "STUDIO_RESUMED"
+        elif decision["status"] == "UNKNOWN_NO_TELEMETRY":
+            transition = "UNKNOWN_OK"
+        else:
+            transition = "ACTIVE_OK"
+        if target_lock.exists():
             try:
-                PAUSE_LOCK_FILE.unlink()
+                target_lock.unlink()
             except OSError:
                 pass
 
     payload = {
         "checked_at_utc": now_iso,
-        "check_interval_seconds": 90,
+        "check_interval_seconds": CHECK_INTERVAL_SECONDS,
         "policy": "100% Gemini Exclusif (Invariant 8 — Pause/Reprise Déterministe)",
         "transition": transition,
         "pause_lock_active": decision["paused"],
         **decision,
     }
 
-    SENTINEL_FILE.parent.mkdir(parents=True, exist_ok=True)
-    SENTINEL_FILE.write_text(json.dumps(payload, indent=2, ensure_ascii=False), encoding="utf-8")
+    target_sentinel.parent.mkdir(parents=True, exist_ok=True)
+    target_sentinel.write_text(json.dumps(payload, indent=2, ensure_ascii=False), encoding="utf-8")
 
-    if DB_PATH.exists():
-        conn = sqlite3.connect(str(DB_PATH))
+    pct_str = "UNKNOWN" if decision["gemini_quota_pct"] is None else str(decision["gemini_quota_pct"])
+
+    if target_db.exists():
+        conn = sqlite3.connect(str(target_db))
         cur_status_row = conn.execute("SELECT value FROM studio_state WHERE key='studio_status'").fetchone()
         cur_status = cur_status_row[0] if cur_status_row else "ACTIVE_GEMINI_100PCT"
 
@@ -288,10 +619,13 @@ def apply_deterministic_state(decision: dict) -> dict:
             "active_pro_model": GEMINI_PRO_MODEL,
             "active_flash_model": GEMINI_FLASH_MODEL,
             "quota_status": decision["status"],
-            "quota_gemini_pct": str(decision["gemini_quota_pct"]),
+            "quota_gemini_pct": pct_str,
+            "quota_source": decision["quota_source"],
             "quota_ai_credits_on": "true" if decision["ai_credits_on"] else "false",
             "quota_resets_utc": str(decision["gemini_resets_utc"] or ""),
+            "quota_telemetry_at_utc": str(decision.get("telemetry_at_utc") or ""),
             "quota_last_check_utc": now_iso,
+            "quota_check_interval_sec": str(CHECK_INTERVAL_SECONDS),
             "quota_transition": transition,
             "quota_reason": decision["reason"],
         }
@@ -313,21 +647,23 @@ def apply_deterministic_state(decision: dict) -> dict:
         conn.commit()
         conn.close()
 
-    # Rafraîchir immédiatement le snapshot Cockpit Live (port 8090)
-    try:
-        sys.path.insert(0, str(STUDIO_ROOT / "studio" / "scripts"))
-        import org_introspector
-        org_introspector.build_snapshot(write_file=True)
-    except Exception:
-        pass
+    if refresh_cockpit:
+        try:
+            sys.path.insert(0, str(STUDIO_ROOT / "studio" / "scripts"))
+            import org_introspector
+            org_introspector.build_snapshot(write_file=True)
+        except Exception:
+            pass
 
+    pct_log = f"{decision['gemini_quota_pct']:.0f}%" if decision["gemini_quota_pct"] is not None else "UNKNOWN"
     log_line = (
         f"[{now_iso}] [{transition}] {decision['status']} | "
-        f"Gemini={decision['gemini_quota_pct']:.0f}% (AI_Credits={'ON' if decision['ai_credits_on'] else 'OFF'}) | "
+        f"Gemini={pct_log} (src={decision['quota_source']}, AI_Credits={'ON' if decision['ai_credits_on'] else 'OFF'}) | "
         f"Lock={'PAUSED' if decision['paused'] else 'OPEN'} | {decision['reason']}"
     )
     try:
-        with open(QUOTA_LOG_FILE, "a", encoding="utf-8") as lf:
+        target_log.parent.mkdir(parents=True, exist_ok=True)
+        with open(target_log, "a", encoding="utf-8") as lf:
             lf.write(log_line + "\n")
     except OSError:
         pass
@@ -401,9 +737,10 @@ def main():
         if args.json:
             print(json.dumps(res, indent=2, ensure_ascii=False))
         else:
+            pct_disp = f"{res['gemini_quota_pct']:.0f}%" if res["gemini_quota_pct"] is not None else "UNKNOWN"
             print(
                 f"[{res['checked_at_utc']}] [{res['transition']}] {res['status']} | "
-                f"Gemini={res['gemini_quota_pct']:.0f}% (AI_Credits={'ON' if res['ai_credits_on'] else 'OFF'}) | "
+                f"Gemini={pct_disp} (src={res['quota_source']}, AI_Credits={'ON' if res['ai_credits_on'] else 'OFF'}) | "
                 f"Pro={res['pro_model']} / Flash={res['flash_model']}"
             )
 

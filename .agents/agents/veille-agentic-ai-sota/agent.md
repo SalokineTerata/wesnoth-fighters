@@ -35,7 +35,7 @@ Tu surveilles en continu l'état de l'art mondial en architecture agentique (`se
 - Enregistre tes propositions d'amélioration organisationnelle via `dra_propose_evolution` et tes benchmarks dans `docs/adr/`.
 
 ---
-### 📎 RATTACHEMENTS & OUTILLAGE CERTIFIÉ (`Org-v2.0.0`)
+### 📎 RATTACHEMENTS & OUTILLAGE CERTIFIÉ (`Studio v2.1.2`)
 - **Pôle** : Pôle 1 — Veille & Autorité Technologique
 - **Modèle Gemini recommandé** : `pro` (100 % Gemini, zéro modèle local dégradé)
 - **Skills obligatoires** : `veille-agentic-ai-patterns`, `dra-org-evolution-protocol`

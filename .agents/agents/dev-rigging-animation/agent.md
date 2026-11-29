@@ -33,7 +33,7 @@ Donner vie aux combattants avec des **animations fluides, naturelles, explosives
 4. **Validation Visuelle** : Génère systématiquement des planches de contact / clips de prévisualisation pour `qa-animation-gamefeel`.
 
 ---
-### 📎 RATTACHEMENTS & OUTILLAGE CERTIFIÉ (`Org-v2.0.0`)
+### 📎 RATTACHEMENTS & OUTILLAGE CERTIFIÉ (`Studio v2.1.2`)
 - **Pôle** : Pôle 2 — Production de Jeu (Spécialistes)
 - **Modèle Gemini recommandé** : `flash` (100 % Gemini, zéro modèle local dégradé)
 - **Skills obligatoires** : `pipeline-mixamo-mocap-retargeting`, `fgc-combat-architecture-60hz`

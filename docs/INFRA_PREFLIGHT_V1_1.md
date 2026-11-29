@@ -2,7 +2,7 @@
 
 - **Ticket PAG** : `PAG-V11-INFRA-01`
 - **Responsable** : `ops-infra-provisioning` (Pôle 4 — Transverse)
-- **Organisation** : `Org-v2.0.0` | **Workspace** : `D:\dev\wesnoth-fighters`
+- **Studio** : **Wesnoth Fighters Studio** (`Studio = v2.0.0` à la date de l'audit) | **Workspace** : `D:\dev\wesnoth-fighters`
 - **Date de l'audit** : `2026-11-22`
 - **Verdict global** : **OPÉRATIONNEL SOUS VIGILANCE** (tous les runtimes cœurs `GPU RTX 2060`, `Godot 4.7.2`, `Blender 5.2.2 LTS`, `Python 3.12.10`, `FFmpeg 8.1.1`, `Git 2.54.0`, `MCP/SQLite` sont présents et vérifiés ; **2 alertes matérielles** et **outils optionnels manquants** documentés ci-dessous).
 
@@ -67,7 +67,7 @@ Relevé via `Get-PSDrive -PSProvider FileSystem` :
 
 ## 3. Éléments Manquants & Gouvernance (`PDG_APPROVAL_REQUIRED`)
 
-Conformément au périmètre `ops-infra-provisioning` (`Org-v2.0.0`), aucun nouveau logiciel n'a été installé sans arbitrage du PDG :
+Conformément au périmètre `ops-infra-provisioning` (`Studio = v2.0.0`), aucun nouveau logiciel n'a été installé sans arbitrage du PDG :
 
 1. **Templates d'export Godot (`%APPDATA%\Godot\export_templates`)** : **ABSENTS**.
    - *Impact* : Aucun impact pour l'exécution éditeur/headless en `v1.1`, mais **bloquant si un binaire autonome exporté** est exigé.

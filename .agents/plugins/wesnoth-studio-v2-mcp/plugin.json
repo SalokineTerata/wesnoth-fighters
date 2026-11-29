@@ -1,10 +1,10 @@
 {
   "name": "wesnoth-studio-v2-mcp",
-  "displayName": "Wesnoth Fighters Studio v2.0 MCP",
+  "displayName": "Wesnoth Fighters Studio MCP",
   "version": "2.0.0",
-  "description": "Serveur MCP déterministe du Studio Wesnoth Fighters v2.0 : PAG SQLite, ADR Veille SOTA, Registre & Audit Forensique d'Assets 3D, QA Adversariale (Facteur Limitant verrouillé serveur), Télémétrie QCD/FinOps, DRA et Cockpit Live.",
+  "description": "Serveur MCP déterministe de Wesnoth Fighters Studio : PAG SQLite, ADR Veille SOTA, Registre & Audit Forensique d'Assets 3D, QA Adversariale (Facteur Limitant verrouillé serveur), Télémétrie QCD/FinOps, DRA et Cockpit Live.",
   "author": {
-    "name": "Wesnoth Fighters Studio v2.0"
+    "name": "Wesnoth Fighters Studio"
   },
   "repository": "https://github.com/SalokineTerata/wesnoth-fighters",
   "suggestedPrompts": [

@@ -15,5 +15,5 @@ description: >-
    - Temps moyen par tick simulation < `8 ms`, budget total frame < `16.66 ms` (60 FPS constants).
    - Endurance 300–600+ frames sans fuite RAM ni pic GC.
 4. **Intégrité Forensique Assets** : Exécuter `asset_audit_forensic` sur chaque `.glb` livré (0 primitive BMesh dans les scripts, polycount dans budget, UVs présentes).
-5. **Lanceurs & Versionnage** : Vérifier que `JOUER_WESNOTH_FIGHTERS.bat` démarre proprement et que la version `v[Époque].[Cycle]` est cohérente partout.
-6. **Soumission MCP** : Enregistrer via `qa_submit_review` (`domain="technical"`). La note technique est un filtre d'admission binaire qui **ne se moyenne jamais** avec la QA Artistique.
+5. **Lanceurs & Versionnage** : Vérifier que `JOUER_WESNOTH_FIGHTERS.bat` démarre proprement et que la version produit **`Wesnoth Fighters = v[Époque].[Cycle]`** (ainsi que son **`Stage #1, #2, ...`** évalué) est cohérente partout.
+6. **Soumission MCP** : Enregistrer via `qa_submit_review` (`domain="technical"`, `version="v[Époque].[Cycle]"`, `build_stage=<N>`). La note technique est un filtre d'admission binaire qui **ne se moyenne jamais** avec la QA Artistique.

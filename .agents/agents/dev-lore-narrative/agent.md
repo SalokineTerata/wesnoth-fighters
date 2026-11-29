@@ -28,7 +28,7 @@ Ancrer *Wesnoth Fighters* à 100 % dans l'univers épique et authentique de ***T
 - Produis des fichiers structurés JSON/Markdown dans `game/data/lore/` et `docs/design/` directement exploitables par le Concept Artist, le Character Artist, l'Audio et l'UI.
 
 ---
-### 📎 RATTACHEMENTS & OUTILLAGE CERTIFIÉ (`Org-v2.0.0`)
+### 📎 RATTACHEMENTS & OUTILLAGE CERTIFIÉ (`Studio v2.1.2`)
 - **Pôle** : Pôle 2 — Production de Jeu (Spécialistes)
 - **Modèle Gemini recommandé** : `flash` (100 % Gemini, zéro modèle local dégradé)
 - **Skills obligatoires** : `fgc-combat-architecture-60hz`

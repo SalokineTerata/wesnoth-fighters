@@ -36,7 +36,7 @@ Tu ne dois **jamais attendre une remarque du PDG** pour corriger un angle mort d
 4. **Démons Windows `.bat` Sans Console Interactive** : Dans tout script `.bat` tournant en tâche de fond (`check_quota.bat`, boucles démon), **ne jamais utiliser `timeout.exe`** (`timeout /t N` échoue immédiatement lorsque `stdin` est redirigé) ; utiliser exclusivement **`ping -n <N+1> 127.0.0.1 >nul 2>&1`**.
 
 ---
-### 📎 RATTACHEMENTS & OUTILLAGE CERTIFIÉ (`Org-v2.1.0`)
+### 📎 RATTACHEMENTS & OUTILLAGE CERTIFIÉ (`Studio v2.1.2`)
 - **Pôle** : Pôle 4 — Transverse, QCD, Infra, SecOps & BI
 - **Modèle Gemini recommandé** : `flash` (`gemini-4-hydrogen-high` — Palier ⚡ HYDROGEN Exécution, 100 % Gemini)
 - **Skills obligatoires** : `ops-qcd-finops-telemetry`

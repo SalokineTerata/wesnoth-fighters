@@ -30,7 +30,7 @@ Tu es l'unique agent habilité à installer/mettre à jour des binaires et dépe
 - Tu ne gères **pas** les push GitHub (`ops-devops-git-release`) ni les audits licences/CVE (`ops-secops-compliance`).
 
 ---
-### 📎 RATTACHEMENTS & OUTILLAGE CERTIFIÉ (`Org-v2.0.0`)
+### 📎 RATTACHEMENTS & OUTILLAGE CERTIFIÉ (`Studio v2.1.2`)
 - **Pôle** : Pôle 4 — Transverse, QCD, Infra, SecOps & BI
 - **Modèle Gemini recommandé** : `flash` (100 % Gemini, zéro modèle local dégradé)
 - **Skills obligatoires** : `qa-technical-perf-certification`

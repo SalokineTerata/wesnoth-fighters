@@ -1,5 +1,6 @@
-// Wesnoth Fighters Studio v2.0 — Cockpit Visuel Live & Cartographie Agentique (Org-v2.1.0)
-const STORAGE_KEY = "wf2_cockpit_state";
+// Wesnoth Fighters Studio — Cockpit Visuel Live & Cartographie Agentique
+const STORAGE_KEY = "wf_cockpit_state";
+const LEGACY_STORAGE_KEY = "wf2_cockpit_state";
 const VALID_TABS = ["org", "flows", "qa", "veille", "qcd", "governance"];
 const LIVE_POLL_INTERVAL_MS = 5000;
 
@@ -22,11 +23,24 @@ if ("scrollRestoration" in history) {
 
 function loadState() {
   try {
-    const raw = sessionStorage.getItem(STORAGE_KEY);
+    const raw = sessionStorage.getItem(STORAGE_KEY) || sessionStorage.getItem(LEGACY_STORAGE_KEY);
     return raw ? JSON.parse(raw) : {};
   } catch (_) {
     return {};
   }
+}
+
+function formatStudioVersion(rawVer) {
+  return String(rawVer || "").replace(/^Org-/i, "");
+}
+
+function extractProductEpoch(verStr, stateMap) {
+  const m = /^v(\d+)\./i.exec(String(verStr || "").trim());
+  if (m) return parseInt(m[1], 10);
+  if (stateMap && stateMap.active_epoch && /^\d+$/.test(String(stateMap.active_epoch))) {
+    return parseInt(stateMap.active_epoch, 10);
+  }
+  return 1;
 }
 
 function saveState(overrides = {}) {
@@ -120,7 +134,8 @@ function extractDraIndex(phaseId) {
 
 function computeSnapshotDigest(s) {
   if (!s) return "";
-  return JSON.stringify({ ...s, generated_at_utc: undefined });
+  const quotaStable = s.quota ? { ...s.quota, daemon_age_seconds: undefined } : undefined;
+  return JSON.stringify({ ...s, generated_at_utc: undefined, quota: quotaStable });
 }
 
 function esc(s) {
@@ -170,20 +185,63 @@ async function fetchSnapshot() {
   return await fallback.json();
 }
 
+function formatDaemonFreshness(ageSec) {
+  if (ageSec === null || ageSec === undefined || Number.isNaN(Number(ageSec))) {
+    return "Jamais vérifié";
+  }
+  const sec = Math.max(0, Math.round(Number(ageSec)));
+  if (sec < 60) return `il y a ${sec}s`;
+  const mins = Math.floor(sec / 60);
+  if (mins < 60) return `il y a ${mins}m ${sec % 60}s`;
+  const hrs = Math.floor(mins / 60);
+  return `il y a ${hrs}h ${mins % 60}m`;
+}
+
 function renderTopbar(s) {
   const st = s.db.state || {};
   const k = s.summary_kpis || {};
+  const q = s.quota || {};
   const activeStage = st.active_build_stage || k.active_build_stage || "1";
-  const isPaused = st.quota_status === "PAUSED_QUOTA_GEMINI" || String(st.studio_status || "").startsWith("PAUSED");
-  const modelBadge = isPaused
-    ? `<span class="badge red" title="${esc(st.quota_reason || "")}">⏸️ STUDIO EN PAUSE — ATTENTE QUOTA GEMINI</span>`
-    : `<span class="badge cyan" title="${esc(st.quota_reason || "")}">💎 100 % Gemini 4 (★ CARBON (DRA) • ★ NEON (Pro) • ⚡ HYDROGEN (Exécution))</span>`;
+  const qStatus = q.status || st.quota_status || "UNKNOWN_NO_TELEMETRY";
+  const pctDisp = q.quota_pct_display || (st.quota_gemini_pct && st.quota_gemini_pct !== "UNKNOWN" ? `${Math.round(Number(st.quota_gemini_pct))}%` : "UNKNOWN");
+  const qSrc = q.quota_source || st.quota_source || "no_recent_telemetry";
+  const resetsUtc = q.gemini_resets_utc || st.quota_resets_utc || "";
+  const intervalSec = q.check_interval_seconds || st.quota_check_interval_sec || 30;
+  const freshnessTxt = formatDaemonFreshness(q.daemon_age_seconds);
+  const daemonAlive = Boolean(q.daemon_alive);
+  const pauseScopeInfo = q.pause_scope_info || "Pause déterministe : verrou studio_paused.lock bloque Hooks PreToolUse & mutations MCP ; reprise chat client requise après levée.";
+  const isPaused = Boolean(q.paused) || qStatus === "PAUSED_QUOTA_GEMINI" || String(st.studio_status || "").startsWith("PAUSED");
+
+  const resetSegment = resetsUtc ? ` • resets_utc: ${resetsUtc}` : "";
+  const modelTitle = `${q.reason || st.quota_reason || ""} — ${pauseScopeInfo}`.trim();
+
+  let modelBadge;
+  if (isPaused) {
+    modelBadge = `<span class="badge red" title="${esc(modelTitle)}">⏸️ STUDIO EN PAUSE • ${esc(pctDisp)} • src:${esc(qSrc)}${esc(resetSegment)}</span>`;
+  } else if (qStatus === "UNKNOWN_NO_TELEMETRY" || pctDisp === "UNKNOWN") {
+    modelBadge = `<span class="badge amber" title="${esc(modelTitle)}">❓ Quota Gemini : UNKNOWN • src:${esc(qSrc)}</span>`;
+  } else {
+    modelBadge = `<span class="badge cyan" title="${esc(modelTitle)}">💎 Quota Gemini : ${esc(pctDisp)} • src:${esc(qSrc)}${esc(resetSegment)}</span>`;
+  }
+
+  const daemonBadge = `<span class="badge ${daemonAlive ? "green" : "amber"}" title="${esc(pauseScopeInfo)}">🛰️ Daemon ${esc(intervalSec)}s : ${daemonAlive ? "LIVE" : "STALE"} (${esc(freshnessTxt)})</span>`;
+  const scopeBadge = isPaused
+    ? `<span class="badge red" title="${esc(pauseScopeInfo)}">🔒 Hooks/MCP bloqués (reprise client requise après reset)</span>`
+    : `<span class="badge" title="${esc(pauseScopeInfo)}">🛡️ Périmètre Pause : Hooks/MCP (hors req. LLM en vol)</span>`;
+
+  const prodVer = st.active_version || k.product_version || "v1.1";
+  const prodEpoch = k.product_epoch !== undefined ? k.product_epoch : extractProductEpoch(prodVer, st);
+  const prodStageNum = k.product_stage !== undefined ? Number(k.product_stage) : Number(activeStage || 0);
+  const prodStageTxt = prodStageNum > 0 ? `Stage #${prodStageNum}` : "En préparation";
+  const studioVer = formatStudioVersion(k.studio_version || (s.org_meta && s.org_meta.org_version) || st.org_version || "v2.1.1");
+
   const badges = [
-    `<span class="badge blue">🚀 Produit : ${esc(st.active_version || "v1.1")} • Stage #${esc(activeStage)}</span>`,
-    `<span class="badge amber">🔄 Build Candidat : Stage #${esc(activeStage)}</span>`,
-    `<span class="badge purple">🧬 Org : ${esc(s.org_meta.org_version || "Org-v2.1.0")}</span>`,
+    `<span class="badge blue">🚀 Wesnoth Fighters : ${esc(prodVer)} (Époque ${esc(prodEpoch)} • ${esc(prodStageTxt)})</span>`,
+    `<span class="badge purple">🧬 Studio : ${esc(studioVer)}</span>`,
     `<span class="badge green">📍 Phase : ${esc(st.active_phase || "PHASE_0_PREFLIGHT")}</span>`,
     modelBadge,
+    daemonBadge,
+    scopeBadge,
   ];
   document.getElementById("topbar-badges").innerHTML = badges.join("");
 
@@ -216,16 +274,24 @@ function renderTopbar(s) {
 function renderKpis(s) {
   const k = s.summary_kpis;
   const st = s.db.state || {};
+  const q = s.quota || {};
   const activeStage = st.active_build_stage || k.active_build_stage || "1";
   const cCount = k.carbon_agents !== undefined ? k.carbon_agents : 1;
-  const isPaused = st.quota_status === "PAUSED_QUOTA_GEMINI" || String(st.studio_status || "").startsWith("PAUSED");
+  const pctDisp = q.quota_pct_display || "UNKNOWN";
+  const qSrc = q.quota_source || "no_recent_telemetry";
+  const isPaused = Boolean(q.paused) || st.quota_status === "PAUSED_QUOTA_GEMINI" || String(st.studio_status || "").startsWith("PAUSED");
   const kpiSub = isPaused
-    ? "EN PAUSE — attente retour quota Gemini"
-    : "★ CARBON (DRA) • ★ NEON (Pro) • ⚡ HYDROGEN (Exécution)";
+    ? `EN PAUSE (${pctDisp}, src=${qSrc}) — Hooks/MCP bloqués`
+    : `Quota ${pctDisp} (${qSrc}) • ★ CARBON • ★ NEON • ⚡ HYDROGEN`;
+  const prodVer = st.active_version || k.product_version || "v1.1";
+  const prodEpoch = k.product_epoch !== undefined ? k.product_epoch : extractProductEpoch(prodVer, st);
+  const prodStageNum = k.product_stage !== undefined ? Number(k.product_stage) : Number(activeStage || 0);
+  const prodStageTxt = prodStageNum > 0 ? `Stage #${prodStageNum}` : "En préparation";
+  const studioVer = formatStudioVersion(k.studio_version || (s.org_meta && s.org_meta.org_version) || st.org_version || "v2.1.1");
   const items = [
-    { label: "Organisation", val: `${k.poles} Pôles`, sub: `${k.agents} agents spécialisés` },
+    { label: "Wesnoth Fighters", val: `${prodVer} (Époque ${prodEpoch})`, sub: `${prodStageTxt} • ${k.stages_count || 0} stage(s) tracé(s)` },
+    { label: "Studio (DRA)", val: studioVer, sub: `${k.poles} Pôles • ${k.agents} agents` },
     { label: "Allocation Gemini 4", val: `${cCount} Carbon • ${k.pro_agents} Neon • ${k.flash_agents} Hydrogen`, sub: kpiSub },
-    { label: "Build Candidat Actif", val: `${st.active_version || "v1.1"} • Stage #${activeStage}`, sub: `${k.stages_count || 1} stage(s) candidat(s) tracé(s)` },
     { label: "Skills & Rules", val: `${k.skills} Skills`, sub: `${k.rules} Rules (< 24 KB)` },
     { label: "Verrous Déterministes", val: `${k.hooks} Hooks • ${k.mcp_tools} MCP`, sub: "Anti-primitives, Secrets, QA" },
     { label: "Plan d'Action Global", val: `${k.open_tasks} Ouvertes`, sub: `${k.done_tasks} livrées` },
@@ -547,7 +613,7 @@ function renderFlows(s) {
   const hist = (s.org_meta && s.org_meta.history) || [];
   document.getElementById("org-history-list").innerHTML = hist.map(h => `
     <div style="padding:8px 0;border-bottom:1px solid var(--border);font-size:0.82rem;">
-      <span class="badge purple">${esc(h.version)}</span>
+      <span class="badge purple">${esc(formatStudioVersion(h.version))}</span>
       <span class="muted" style="margin-left:8px;">${esc(h.timestamp)}</span>
       <div style="margin-top:4px;">${esc(h.reason)}</div>
     </div>
@@ -1031,6 +1097,170 @@ function renderQcd(s) {
     }
   }
 
+    const orgEvo = (s.db && s.db.qcd_org_evolution) || [];
+    const orgQEl = document.getElementById("qcd-org-quality-table");
+    const orgTEl = document.getElementById("qcd-org-tokens-table");
+    const orgDEl = document.getElementById("qcd-org-duration-table");
+    if (orgQEl && orgTEl && orgDEl) {
+      if (!orgEvo.length) {
+        const emptyOrg = `<p class="muted">Aucune version d'organisation DRA enregistrée.</p>`;
+        orgQEl.innerHTML = emptyOrg;
+        orgTEl.innerHTML = emptyOrg;
+        orgDEl.innerHTML = emptyOrg;
+      } else {
+        const maxOrgTok = Math.max(1, ...orgEvo.map(o => Number(o.io_tokens || 0)));
+        const maxOrgDur = Math.max(1, ...orgEvo.map(o => Number(o.wall_clock_seconds || 0)));
+
+        // 1. Qualité Studio DRA
+        orgQEl.innerHTML = `
+          <table>
+            <thead>
+              <tr>
+                <th>Version Studio</th>
+                <th>Certification <code>verify_studio_v2.py</code></th>
+                <th>Évolutions &amp; Tâches DRA Promues</th>
+                <th>Fichiers &amp; Snapshot Rollback</th>
+                <th>Impact &amp; Contexte Réel</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${orgEvo.map(o => {
+                const rowStyle = o.is_active ? 'style="background:rgba(192,132,252,0.08);"' : "";
+                let certBadge = `<span class="badge">${esc(o.certification_status)}</span>`;
+                if (o.certification_status === "CERTIFIED_PASS") {
+                  const pctTxt = o.certification_rate_pct !== null && o.certification_rate_pct !== undefined ? `${Number(o.certification_rate_pct).toFixed(0)}% ` : "";
+                  certBadge = `<span class="badge green">🟢 PASS ${esc(pctTxt)}(certifié à froid)</span>`;
+                } else if (o.certification_status === "SOCLE_INITIAL") {
+                  certBadge = `<span class="badge blue">🏛️ SOCLE INITIAL</span>`;
+                }
+                const filesTxt = o.files_applied !== null && o.files_applied !== undefined ? `${o.files_applied} fichier(s) appliqué(s)` : "Socle initial";
+                const snapTxt = o.rollback_snapshot ? `<code>${esc(o.rollback_snapshot)}</code>` : "—";
+                return `
+                  <tr ${rowStyle}>
+                    <td>
+                      <code><strong>${esc(formatStudioVersion(o.org_version))}</strong></code>
+                      ${o.is_active ? ' <span class="badge purple">STUDIO ACTIF</span>' : ""}
+                    </td>
+                    <td>${certBadge}</td>
+                    <td><strong>${esc(o.evolutions_count)}</strong> évolution(s) DRA • <strong>${esc(o.dra_pag_done_count)}</strong> tâche(s) PAG DRA</td>
+                    <td style="font-size:0.78rem;">${esc(filesTxt)}<div class="muted">${snapTxt}</div></td>
+                    <td class="muted" style="font-size:0.78rem;">${esc(o.reason)}</td>
+                  </tr>
+                `;
+              }).join("")}
+            </tbody>
+          </table>
+        `;
+
+        // 2. Coût Studio DRA
+        orgTEl.innerHTML = `
+          <table>
+            <thead>
+              <tr>
+                <th>Version Studio</th>
+                <th>Tokens I/O Réels (Input + Output)</th>
+                <th>Cache Read</th>
+                <th>Appels Outils DRA (Carbon / Neon / Hydrogen)</th>
+                <th>Modèle(s) Constaté(s) &amp; Source</th>
+                <th>Évolution Δ Tokens</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${orgEvo.map((o, idx) => {
+                const prev = idx > 0 ? orgEvo[idx - 1] : null;
+                const ioTok = Number(o.io_tokens || 0);
+                const cacheTok = Number(o.cache_read_tokens || 0);
+                const tokPct = Math.min(100, Math.round((ioTok / maxOrgTok) * 100));
+                const rowStyle = o.is_active ? 'style="background:rgba(192,132,252,0.08);"' : "";
+                let deltaHtml = `<span class="muted">${o.token_source === "pre_telemetry_baseline" ? "Socle pré-hook" : "Réf. initiale"}</span>`;
+                if (prev && Number(prev.io_tokens || 0) > 0 && ioTok > 0) {
+                  const diff = ioTok - Number(prev.io_tokens);
+                  const pctDiff = ((diff / Number(prev.io_tokens)) * 100).toFixed(1);
+                  const sign = diff >= 0 ? "+" : "";
+                  deltaHtml = `<span class="badge ${diff <= 0 ? "green" : "amber"}">${sign}${diff.toLocaleString("fr-FR")} (${sign}${pctDiff}%)</span>`;
+                }
+                const inOutDetail = o.input_tokens !== null && o.output_tokens !== null
+                  ? `${Number(o.input_tokens).toLocaleString("fr-FR")} in + ${Number(o.output_tokens).toLocaleString("fr-FR")} out`
+                  : "";
+                const modelsTxt = (o.models_used && o.models_used.length) ? o.models_used.join(", ") : "—";
+                return `
+                  <tr ${rowStyle}>
+                    <td>
+                      <code><strong>${esc(formatStudioVersion(o.org_version))}</strong></code>
+                      ${o.is_active ? ' <span class="badge purple">ACTIF</span>' : ""}
+                    </td>
+                    <td style="min-width:220px;">
+                      ${o.token_source === "pre_telemetry_baseline"
+                        ? '<span class="muted">0 tok (socle initial pré-télémétrie)</span>'
+                        : `<div style="display:flex;align-items:center;gap:8px;">
+                             <strong>${ioTok.toLocaleString("fr-FR")} tok</strong>
+                             <div class="bar-track" style="flex:1;"><div class="bar-fill" style="width:${tokPct}%;background:linear-gradient(90deg,#facc15,#c084fc)"></div></div>
+                           </div>
+                           ${inOutDetail ? `<div class="muted" style="font-size:0.73rem;margin-top:2px;">${esc(inOutDetail)}</div>` : ""}`}
+                    </td>
+                    <td>${cacheTok > 0 ? `<span class="badge cyan">${cacheTok.toLocaleString("fr-FR")} tok</span>` : '<span class="muted">—</span>'}</td>
+                    <td><code>${esc(o.carbon_calls)} Carb</code> • <code>${esc(o.pro_calls)} Neon</code> • <code>${esc(o.hydrogen_calls)} Hyd</code> • <strong>${esc(o.total_calls)}</strong></td>
+                    <td style="font-size:0.78rem;"><code>${esc(modelsTxt)}</code><div class="muted">${esc(o.token_source)}</div></td>
+                    <td>${deltaHtml}</td>
+                  </tr>
+                `;
+              }).join("")}
+            </tbody>
+          </table>
+        `;
+
+        // 3. Délai Wall-Clock Studio DRA
+        orgDEl.innerHTML = `
+          <table>
+            <thead>
+              <tr>
+                <th>Version Studio</th>
+                <th>Début Cycle DRA (UTC)</th>
+                <th>Promotion à Froid (UTC)</th>
+                <th>Délai Wall-Clock Total (Fin − Début)</th>
+                <th>Exécution Agent DRA</th>
+                <th>Évolution Δ Délai</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${orgEvo.map((o, idx) => {
+                const prev = idx > 0 ? orgEvo[idx - 1] : null;
+                const sec = Number(o.wall_clock_seconds || 0);
+                const execSec = Number(o.dra_exec_seconds || 0);
+                const durPct = Math.min(100, Math.round((sec / maxOrgDur) * 100));
+                const rowStyle = o.is_active ? 'style="background:rgba(192,132,252,0.08);"' : "";
+                let deltaDur = `<span class="muted">${idx === 0 ? "Socle initial" : "Réf. initiale"}</span>`;
+                if (prev && Number(prev.wall_clock_seconds || 0) > 0 && sec > 0) {
+                  const diffSec = sec - Number(prev.wall_clock_seconds);
+                  const sign = diffSec >= 0 ? "+" : "−";
+                  deltaDur = `<span class="badge ${diffSec <= 0 ? "green" : "amber"}">${sign}${formatDurationWallClock(Math.abs(diffSec))}</span>`;
+                }
+                return `
+                  <tr ${rowStyle}>
+                    <td>
+                      <code><strong>${esc(formatStudioVersion(o.org_version))}</strong></code>
+                      ${o.is_active ? ' <span class="badge purple">ACTIF</span>' : ""}
+                    </td>
+                    <td><code>${esc(o.started_at_utc)}</code></td>
+                    <td><code>${esc(o.ended_at_utc)}</code></td>
+                    <td style="min-width:210px;">
+                      <div style="display:flex;align-items:center;gap:8px;">
+                        <span class="badge purple"><strong>⏱️ ${esc(formatDurationWallClock(sec))}</strong></span>
+                        <div class="bar-track" style="flex:1;"><div class="bar-fill" style="width:${durPct}%;background:#c084fc"></div></div>
+                      </div>
+                      <div class="muted" style="font-size:0.73rem;margin-top:2px;">${Math.round(sec).toLocaleString("fr-FR")} s (Fin − Début)</div>
+                    </td>
+                    <td>${execSec > 0 ? `<code>${esc(formatDurationWallClock(execSec))}</code>` : '<span class="muted">—</span>'}</td>
+                    <td>${deltaDur}</td>
+                  </tr>
+                `;
+              }).join("")}
+            </tbody>
+          </table>
+        `;
+      }
+    }
+
   const tel = s.db.telemetry_summary || { total_calls: 0, by_tool: [], by_model: [], recent: [] };
   const maxTool = Math.max(1, ...tel.by_tool.map(x => x.count));
   document.getElementById("chart-tools").innerHTML = tel.by_tool.length
@@ -1167,6 +1397,7 @@ async function refreshSnapshot({ silent = false } = {}) {
     const prevY = window.scrollY || 0;
 
     if (silent && digest === LAST_SNAPSHOT_DIGEST) {
+      renderTopbar(s);
       const footerEl = document.getElementById("footer-meta");
       if (footerEl) {
         footerEl.textContent = `Introspection Live : ${s.generated_at_utc} • Racine : ${s.studio_root}`;

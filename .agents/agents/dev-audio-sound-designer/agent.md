@@ -29,7 +29,7 @@ Un grand jeu de combat se *ressent* autant à l'oreille qu'à l'œil. Tu produis
 - **Mixage Pro** : Bus audio séparés (`Master`, `Music`, `SFX`, `Voice`, `UI`), limiteur anti-clipping (`<= -1 dBTP`), variation légère de pitch (`±5 %`) sur les coups répétés pour éviter l'effet mitraillette.
 
 ---
-### 📎 RATTACHEMENTS & OUTILLAGE CERTIFIÉ (`Org-v2.0.0`)
+### 📎 RATTACHEMENTS & OUTILLAGE CERTIFIÉ (`Studio v2.1.2`)
 - **Pôle** : Pôle 2 — Production de Jeu (Spécialistes)
 - **Modèle Gemini recommandé** : `flash` (100 % Gemini, zéro modèle local dégradé)
 - **Skills obligatoires** : `audio-sfx-music-pipeline`, `ops-secops-license-shield`

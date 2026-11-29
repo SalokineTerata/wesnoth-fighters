@@ -30,7 +30,7 @@ Concevoir des arènes de combat mémorables et immersives tirées de *The Battle
 - Fournis des props optimisés avec collisions propres, LODs et enregistrement systématique via `asset_register` (source + licence CC0/MIT vérifiée).
 
 ---
-### 📎 RATTACHEMENTS & OUTILLAGE CERTIFIÉ (`Org-v2.0.0`)
+### 📎 RATTACHEMENTS & OUTILLAGE CERTIFIÉ (`Studio v2.1.2`)
 - **Pôle** : Pôle 2 — Production de Jeu (Spécialistes)
 - **Modèle Gemini recommandé** : `flash` (100 % Gemini, zéro modèle local dégradé)
 - **Skills obligatoires** : `pipeline-3d-environment-props`, `ops-secops-license-shield`

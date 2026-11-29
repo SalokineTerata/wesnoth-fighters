@@ -70,4 +70,4 @@
 
 ### 3.4 Licences Assets & Dépendances (CVE)
 - **`asset_list` (MCP)** : `0` asset enregistré à l'ouverture de `PHASE_0_PREFLIGHT`.
-- **Dépendances** : Aucun `requirements.txt`, `pyproject.toml`, `package.json` ou `Cargo.toml` présent dans l'arborescence v2.0 ; les scripts Studio et Hooks reposent sur Python `3.12.10` (bibliothèque standard uniquement).
+- **Dépendances** : Aucun `requirements.txt`, `pyproject.toml`, `package.json` ou `Cargo.toml` présent dans l'arborescence de **Wesnoth Fighters Studio** ; les scripts Studio et Hooks reposent sur Python `3.12.10` (bibliothèque standard uniquement).

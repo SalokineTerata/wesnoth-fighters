@@ -3,14 +3,31 @@
 """
 Hook PreToolUse (write_file | edit_file) — Verrou déterministe fail-closed anti-fraude :
 1. Échoue fermé (deny) sur stdin vide ou JSON invalide/non-objet.
-2. Bloque toute fuite de secrets/tokens (GitHub PAT/OAuth/App, Google AIza, OpenAI sk-, HuggingFace hf_, AWS AKIA, URLs user:pass@, clés privées PEM).
-3. Bloque les primitives BMesh procédurales dans assets_pipeline/ et game/ (Invariant 4).
-4. Bloque la falsification de scores métrologiques (np.clip de complaisance dans studio/qa/ et studio/mcp/).
+2. Bloque toute écriture hors exemptions strictes si studio/data/studio_paused.lock est actif (Invariant 8).
+3. Bloque toute fuite de secrets/tokens (GitHub PAT/OAuth/App, Google AIza, OpenAI sk-, HuggingFace hf_, AWS AKIA, URLs user:pass@, clés privées PEM).
+4. Bloque les primitives BMesh procédurales dans assets_pipeline/ et game/ (Invariant 4).
+5. Bloque la falsification de scores métrologiques (np.clip de complaisance dans studio/qa/ et studio/mcp/).
 """
 
 import json
+import os
+import posixpath
 import re
 import sys
+from pathlib import Path
+
+ENV_STUDIO_ROOT = os.environ.get("WESNOTH_STUDIO_ROOT", "").strip()
+STUDIO_ROOT = Path(ENV_STUDIO_ROOT) if ENV_STUDIO_ROOT else Path(__file__).resolve().parents[2]
+PAUSE_LOCK_FILE = STUDIO_ROOT / "studio" / "data" / "studio_paused.lock"
+
+PAUSE_EXEMPT_REL_PATHS = {
+    "studio/data/studio_paused.lock",
+    "studio/data/quota_sentinel.json",
+    "studio/data/quota_daemon.log",
+    "cockpit/data/studio_snapshot.json",
+    "studio/scripts/quota_sentinel.py",
+    "check_quota.bat",
+}
 
 SECRET_PATTERNS = [
     (r"ghp_[A-Za-z0-9]{20,}", "Token GitHub Classic (ghp_) détecté en clair"),
@@ -55,6 +72,34 @@ def deny(reason):
     sys.exit(0)
 
 
+def _is_pause_exempt(target_path: str) -> bool:
+    raw = str(target_path or "").strip().replace("\\", "/")
+    if not raw:
+        return False
+    p = Path(raw)
+    if p.is_absolute():
+        try:
+            rel = p.resolve().relative_to(STUDIO_ROOT.resolve()).as_posix().lower()
+        except Exception:
+            return False
+    else:
+        stripped = raw
+        while stripped.startswith("./"):
+            stripped = stripped[2:]
+        rel = posixpath.normpath(stripped).lower()
+        if rel.startswith("../") or rel == ".." or rel.startswith("/"):
+            return False
+    return rel in PAUSE_EXEMPT_REL_PATHS
+
+
+def _read_pause_lock_meta() -> dict:
+    try:
+        data = json.loads(PAUSE_LOCK_FILE.read_text(encoding="utf-8"))
+        return data if isinstance(data, dict) else {}
+    except Exception:
+        return {}
+
+
 def main():
     raw = sys.stdin.read()
     if not raw.strip():
@@ -70,6 +115,18 @@ def main():
     args = tc.get("args", {}) or {}
     target_path = str(args.get("Path", args.get("path", ""))).replace("\\", "/")
     text = str(args.get("Content", "")) + "\n" + str(args.get("Replacement", ""))
+
+    # 0. Verrou déterministe Pause Quota Gemini (Invariant 8)
+    if PAUSE_LOCK_FILE.exists() and not _is_pause_exempt(target_path):
+        meta = _read_pause_lock_meta()
+        lock_reason = meta.get("reason") or "Verrou studio_paused.lock actif (PAUSED_QUOTA_GEMINI)."
+        lock_resets = meta.get("gemini_resets_utc") or "Inconnu"
+        deny(
+            f"[HOOK PAUSE QUOTA — INVARIANT 8] Studio en pause déterministe (studio_paused.lock actif). "
+            f"Écriture bloquée sur '{target_path}'. Raison : {lock_reason}. "
+            f"Reset Gemini prévu (UTC) : {lock_resets}. "
+            "Exécutez `check_quota.bat --once` (ou `--resume`) après retour du quota pour lever le verrou."
+        )
 
     # Exemption strictement ciblée sur les hooks de sécurité eux-mêmes (jamais sur /studio/tests/)
     norm_lower = target_path.lower()

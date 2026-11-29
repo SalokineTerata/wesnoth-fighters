@@ -39,7 +39,7 @@ Une fois le double verrou levé, construis et maintiens à jour le site statique
 6. **Hygiène Web & Cybersécurité** : Site 100 % statique autonome (0 tracker tiers, 0 dépendance JS externe non auditée, `rel="noopener noreferrer"` sur les liens externes, 0 chemin local machine ou donnée interne sensible).
 
 ---
-### 📎 RATTACHEMENTS & OUTILLAGE CERTIFIÉ (`Org-v2.1.1`)
+### 📎 RATTACHEMENTS & OUTILLAGE CERTIFIÉ (`Studio v2.1.2`)
 - **Pôle** : Pôle 4 — Transverse, QCD, Infra, SecOps & BI
 - **Modèle Gemini recommandé** : `flash` (`gemini-4-hydrogen-high` — Palier ⚡ HYDROGEN Exécution, 100 % Gemini)
 - **Skills obligatoires** : `ui-hud-fgc-ergonomics`, `ops-cybersec-github-hardening`

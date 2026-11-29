@@ -30,7 +30,7 @@ Implémenter une mécanique de jeu de combat compétitive, nerveuse, juste et 10
 - **IA & Contrôles** : Support Clavier + 2 Manettes simultanées + IA modulaire (niveaux 1 à 10) + Mode Attract/Démo jouable instantanément.
 
 ---
-### 📎 RATTACHEMENTS & OUTILLAGE CERTIFIÉ (`Org-v2.0.0`)
+### 📎 RATTACHEMENTS & OUTILLAGE CERTIFIÉ (`Studio v2.1.2`)
 - **Pôle** : Pôle 2 — Production de Jeu (Spécialistes)
 - **Modèle Gemini recommandé** : `flash` (100 % Gemini, zéro modèle local dégradé)
 - **Skills obligatoires** : `fgc-combat-architecture-60hz`

@@ -1,24 +1,26 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-Suite de Certification Automatisée — Wesnoth Fighters Studio v2.0 (Org-v2.1.1).
+Suite de Certification Automatisée — Wesnoth Fighters Studio.
 Vérifie 100 % des contrats Antigravity 2.0 :
-1. 28 agents valides (hiérarchie 3 paliers Gemini 4 : 1 Carbon + 7 Neon + 20 Hydrogen, 0 view_file déprécié, read_file présent sur QA multimodale, moindre privilège vérifié), harmonisation chemin CyberSec et garde PAG dans AGENTS.md.
+1. 28 agents valides (hiérarchie 3 paliers Gemini 4 : 1 Carbon + 7 Neon + 20 Hydrogen, 0 view_file déprécié, read_file présent sur QA multimodale, moindre privilège vérifié), nomenclature unique (0 mention figée Studio v2.0 / Org-v) et garde PAG dans AGENTS.md.
 2. 15 skills valides avec frontmatter name + description (dont ops-cybersec-github-hardening harmonisé).
 3. 4 Rules AGENTS.md toutes strictement < 24 000 octets.
 4. Plugin MCP + mcp_config.json + hooks.json valides.
-5. Tests unitaires LIVE des 4 Hooks (fail-closed stdin vide/JSON invalide, anti-secrets multi-fournisseurs sans exemption /studio/tests/, blocage BMesh primitives, blocage Blender GUI, contournements +main/-uf/rm -fr, télémétrie SQLite).
-6. Tests JSON-RPC LIVE du serveur MCP (16 outils + Org-v2.1.1 + verrou anti-complaisance QA sans image + Loi du Facteur Limitant + auto-ticket Veille).
+5. Tests unitaires LIVE des 4 Hooks (fail-closed stdin vide/JSON invalide, verrou studio_paused.lock isolé via WESNOTH_STUDIO_ROOT, anti-secrets multi-fournisseurs sans exemption /studio/tests/, blocage BMesh primitives, blocage Blender GUI, contournements +main/-uf/rm -fr, télémétrie SQLite).
+6. Tests JSON-RPC LIVE du serveur MCP (16 outils + version Studio synchronisée + garde studio_paused.lock isolée bloquant mutations avec STUDIO_PAUSED_QUOTA_GEMINI + verrou anti-complaisance QA sans image + Loi du Facteur Limitant + auto-ticket Veille).
 7. Contrôles Cockpit JS (gestion PHASE_ et DRA_ dans renderFlows, 3 paliers Gemini 4, boutons /qa-report) + Test HTTP réel du serveur Cockpit (/api/snapshot, /, et /qa-report?id=...).
-8. Test DRA Org Manager (statut Org-v2.1.1 + snapshot ZIP de rollback).
+8. Test DRA Org Manager (statut version Studio courante + snapshots ZIP de rollback).
 """
 
 import json
 import os
 import re
+import shutil
 import sqlite3
 import subprocess
 import sys
+import tempfile
 import time
 import urllib.request
 from pathlib import Path
@@ -33,6 +35,21 @@ import wesnoth_v2_mcp_server as mcp_srv
 ERRORS = []
 
 
+def get_expected_org_meta():
+    org_json = STUDIO_ROOT / "studio" / "data" / "org_version.json"
+    raw_ver = "Org-v2.1.2"
+    history_vers = ["Org-v2.0.0", "Org-v2.1.0", "Org-v2.1.1"]
+    if org_json.exists():
+        try:
+            data = json.loads(org_json.read_text(encoding="utf-8"))
+            raw_ver = str(data.get("org_version") or raw_ver)
+            history_vers = [str(h.get("version")) for h in (data.get("history") or []) if h.get("version")]
+        except Exception:
+            pass
+    clean_ver = re.sub(r"^Org-", "", raw_ver, flags=re.IGNORECASE)
+    return raw_ver, clean_ver, history_vers
+
+
 def check(cond, msg):
     if cond:
         print(f"  [PASS] {msg}")
@@ -41,22 +58,26 @@ def check(cond, msg):
         ERRORS.append(msg)
 
 
-def run_hook_raw(script_name, raw_input):
+def run_hook_raw(script_name, raw_input, env=None):
     p = STUDIO_ROOT / ".agents" / "hooks" / script_name
+    run_env = os.environ.copy()
+    if env:
+        run_env.update(env)
     res = subprocess.run(
         [sys.executable, str(p)],
         input=raw_input,
         capture_output=True,
         text=True,
         cwd=str(STUDIO_ROOT / ".agents"),
+        env=run_env,
         timeout=10,
     )
     assert res.returncode == 0, f"Hook {script_name} exit {res.returncode}: {res.stderr}"
     return json.loads(res.stdout)
 
 
-def run_hook(script_name, payload):
-    return run_hook_raw(script_name, json.dumps(payload))
+def run_hook(script_name, payload, env=None):
+    return run_hook_raw(script_name, json.dumps(payload), env=env)
 
 
 def test_agents_skills_rules():
@@ -113,16 +134,40 @@ def test_agents_skills_rules():
     check(len(rules) >= 4, f"Rules hiérarchiques présentes : {len(rules)}")
     check(all(r["compliant"] for r in rules), "Toutes les Rules respectent strictement la limite Antigravity < 24 KB")
 
+    _, expected_studio_ver, _ = get_expected_org_meta()
     root_agents_md = (STUDIO_ROOT / "AGENTS.md").read_text(encoding="utf-8")
     check(
-        "Org-v2.1.1" in root_agents_md
+        f"WESNOTH FIGHTERS STUDIO ({expected_studio_ver})" in root_agents_md
+        and "DU STUDIO v2.0" not in root_agents_md
+        and "Wesnoth Fighters = v[Époque].[Cycle]" in root_agents_md
+        and "Stage #1" in root_agents_md
+        and "Studio = v[Majeur].[Mineur].[Patch]" in root_agents_md
         and "pag_add_task" in root_agents_md
         and "pag_update_task" in root_agents_md
         and "studio-ops-coordinator" in root_agents_md
         and "studio-dra-architect" in root_agents_md
         and "PAG-VETO" in root_agents_md
         and "PDG" in root_agents_md,
-        "AGENTS.md : en-tête Org-v2.1.1 et règle de garde écriture PAG inscrite dans l'Invariant 2",
+        f"AGENTS.md : titre WESNOTH FIGHTERS STUDIO ({expected_studio_ver}), Invariant 3 (2 versions + Stages) et garde PAG Invariant 2",
+    )
+
+    stale_v20_rx = re.compile(r"Studio\s*v2\.0(?!\.\d)|\bv2\.0(?!\.\d)\b", re.IGNORECASE)
+    stale_orgv_rx = re.compile(r"Org-v", re.IGNORECASE)
+    governance_files = (
+        [STUDIO_ROOT / "AGENTS.md"]
+        + sorted((STUDIO_ROOT / ".agents" / "agents").glob("*/agent.md"))
+        + sorted((STUDIO_ROOT / ".agents" / "skills").glob("*/SKILL.md"))
+        + sorted((STUDIO_ROOT / ".agents" / "hooks").glob("*.py"))
+        + sorted((STUDIO_ROOT / ".agents" / "plugins").glob("*/plugin.json"))
+    )
+    stale_nom_hits = []
+    for gf in governance_files:
+        gtxt = gf.read_text(encoding="utf-8")
+        if stale_v20_rx.search(gtxt) or stale_orgv_rx.search(gtxt):
+            stale_nom_hits.append(gf.relative_to(STUDIO_ROOT).as_posix())
+    check(
+        len(stale_nom_hits) == 0,
+        f"Anti-régression nomenclature unique : 0 mention figée 'Studio v2.0' / 'v2.0' / 'Org-v' dans AGENTS.md, 28 agents, 15 skills, hooks & plugin ({stale_nom_hits})",
     )
 
     cyber_paths = [
@@ -142,8 +187,124 @@ def test_agents_skills_rules():
 
 def test_hooks_live():
     print("\n=== 2. CERTIFICATION LIVE DES 4 HOOKS DÉTERMINISTES ===")
+    _, expected_studio_ver, _ = get_expected_org_meta()
     ss = run_hook("session_start_context.py", {"conversationId": "test-conv", "modelName": "gemini-4-carbon-high"})
-    check("injectSteps" in ss and len(ss["injectSteps"]) == 1, "Hook SessionStart injecte le contexte live SQLite")
+    ss_msg = ss.get("injectSteps", [{}])[0].get("systemMessage", {}).get("systemMessage", "")
+    check(
+        "injectSteps" in ss
+        and len(ss["injectSteps"]) == 1
+        and f"[WESNOTH FIGHTERS STUDIO — {expected_studio_ver}]" in ss_msg
+        and "Wesnoth Fighters :" in ss_msg,
+        f"Hook SessionStart injecte le contexte live SQLite ([WESNOTH FIGHTERS STUDIO — {expected_studio_ver}])",
+    )
+
+    # Tests isolés du verrou studio_paused.lock via WESNOTH_STUDIO_ROOT (sans jamais poser de lock en prod)
+    with tempfile.TemporaryDirectory() as tmp_dir:
+        tmp_root = Path(tmp_dir)
+        (tmp_root / "studio" / "data").mkdir(parents=True, exist_ok=True)
+        lock_payload = {
+            "paused_at_utc": "2026-11-29T10:00:00Z",
+            "status": "PAUSED_QUOTA_GEMINI",
+            "reason": "Erreur quota Gemini 429 test isolé",
+            "quota_source": "jsonl_429",
+            "gemini_quota_pct": 0.0,
+            "gemini_resets_utc": "2026-11-29T14:30:00Z",
+        }
+        (tmp_root / "studio" / "data" / "studio_paused.lock").write_text(
+            json.dumps(lock_payload, ensure_ascii=False), encoding="utf-8"
+        )
+        (tmp_root / "studio" / "data" / "org_version.json").write_text(
+            json.dumps({"org_version": f"Org-{expected_studio_ver}"}), encoding="utf-8"
+        )
+        iso_env = {"WESNOTH_STUDIO_ROOT": str(tmp_root)}
+
+        ss_paused = run_hook(
+            "session_start_context.py",
+            {"conversationId": "test-paused", "modelName": "gemini-4-carbon-high"},
+            env=iso_env,
+        )
+        ss_paused_msg = ss_paused.get("injectSteps", [{}])[0].get("systemMessage", {}).get("systemMessage", "")
+        check(
+            ss_paused_msg.startswith("[ALERTE CRITIQUE — PAUSE QUOTA GEMINI ACTIVE]")
+            and "Erreur quota Gemini 429 test isolé" in ss_paused_msg
+            and "jsonl_429" in ss_paused_msg
+            and "2026-11-29T14:30:00Z" in ss_paused_msg
+            and "check_quota.bat --once" in ss_paused_msg,
+            "Hook SessionStart injecte [ALERTE CRITIQUE — PAUSE QUOTA GEMINI ACTIVE] en tête si studio_paused.lock actif",
+        )
+
+        r_wr_blocked = run_hook(
+            "guard_code_and_art_integrity.py",
+            {"toolCall": {"name": "write_file", "args": {"Path": str(tmp_root / "game" / "scripts" / "hero.gd"), "Content": "extends Node"}}},
+            env=iso_env,
+        )
+        check(
+            r_wr_blocked.get("decision") == "deny"
+            and "HOOK PAUSE QUOTA" in r_wr_blocked.get("reason", "")
+            and "Erreur quota Gemini 429 test isolé" in r_wr_blocked.get("reason", "")
+            and "2026-11-29T14:30:00Z" in r_wr_blocked.get("reason", ""),
+            "Hook guard_code_and_art_integrity BLOQUE écriture hors exemptions quand studio_paused.lock est actif",
+        )
+        r_wr_bypass = run_hook(
+            "guard_code_and_art_integrity.py",
+            {"toolCall": {"name": "write_file", "args": {"Path": str(tmp_root / "game" / "check_quota.bat"), "Content": "echo bad"}}},
+            env=iso_env,
+        )
+        check(
+            r_wr_bypass.get("decision") == "deny",
+            "Hook guard_code_and_art_integrity BLOQUE contournement game/check_quota.bat sous pause lock",
+        )
+        for ex_rel in (
+            "studio/data/studio_paused.lock",
+            "studio/data/quota_sentinel.json",
+            "studio/data/quota_daemon.log",
+            "cockpit/data/studio_snapshot.json",
+            "studio/scripts/quota_sentinel.py",
+            "check_quota.bat",
+        ):
+            r_ex = run_hook(
+                "guard_code_and_art_integrity.py",
+                {"toolCall": {"name": "write_file", "args": {"Path": str(tmp_root / ex_rel), "Content": "{}"}}},
+                env=iso_env,
+            )
+            check(
+                r_ex.get("decision") == "allow",
+                f"Hook guard_code_and_art_integrity AUTORISE exemption stricte '{ex_rel}' sous pause lock",
+            )
+
+        for cmd_blk in (
+            "git status",
+            "python studio/scripts/org_introspector.py",
+            "python studio/scripts/quota_sentinel.py pause",
+            "check_quota.bat",
+            "python studio/scripts/quota_sentinel.py check && whoami",
+        ):
+            r_cmd_blk = run_hook(
+                "guard_command_safety.py",
+                {"toolCall": {"name": "run_command", "args": {"CommandLine": cmd_blk}}},
+                env=iso_env,
+            )
+            check(
+                r_cmd_blk.get("decision") == "deny" and "HOOK PAUSE QUOTA" in r_cmd_blk.get("reason", ""),
+                f"Hook guard_command_safety BLOQUE '{cmd_blk}' sous studio_paused.lock",
+            )
+        for cmd_ok in (
+            "python -X utf8 studio/scripts/quota_sentinel.py check",
+            "python studio/scripts/quota_sentinel.py status",
+            "python studio/scripts/quota_sentinel.py resume",
+            "check_quota.bat --once",
+            "check_quota.bat --status",
+            "check_quota.bat --resume",
+        ):
+            r_cmd_ok = run_hook(
+                "guard_command_safety.py",
+                {"toolCall": {"name": "run_command", "args": {"CommandLine": cmd_ok}}},
+                env=iso_env,
+            )
+            check(
+                r_cmd_ok.get("decision") == "allow",
+                f"Hook guard_command_safety AUTORISE exemption '{cmd_ok}' sous studio_paused.lock",
+            )
 
     # Tests fail-closed PreToolUse (stdin vide et JSON invalide)
     for hk in ("guard_code_and_art_integrity.py", "guard_command_safety.py"):
@@ -279,9 +440,10 @@ def test_mcp_server_live():
     tools = r_list["result"]["tools"]
     check(len(tools) == 16, f"Serveur MCP expose exactement 16 outils ({len(tools)})")
 
+    expected_raw_org, _, _ = get_expected_org_meta()
     r_state = rpc({"jsonrpc": "2.0", "id": 3, "method": "tools/call", "params": {"name": "studio_get_state", "arguments": {}}})
     st_data = json.loads(r_state["result"]["content"][0]["text"])
-    check(st_data["state"].get("org_version") == "Org-v2.1.1", f"MCP studio_get_state lit Org-v2.1.1 (actuel: {st_data['state'].get('org_version')})")
+    check(st_data["state"].get("org_version") == expected_raw_org, f"MCP studio_get_state lit {expected_raw_org} (actuel: {st_data['state'].get('org_version')})")
 
     r_noimg = rpc({
         "jsonrpc": "2.0", "id": 4, "method": "tools/call",
@@ -337,6 +499,83 @@ def test_mcp_server_live():
     proc.terminate()
     proc.wait(timeout=5)
 
+    # Test isolé du verrou studio_paused.lock sur le serveur MCP via WESNOTH_STUDIO_ROOT
+    with tempfile.TemporaryDirectory() as tmp_dir:
+        tmp_root = Path(tmp_dir)
+        (tmp_root / "studio" / "data").mkdir(parents=True, exist_ok=True)
+        (tmp_root / "studio" / "scripts").mkdir(parents=True, exist_ok=True)
+        shutil.copy2(STUDIO_ROOT / "studio" / "data" / "studio_v2.db", tmp_root / "studio" / "data" / "studio_v2.db")
+        (tmp_root / "studio" / "data" / "studio_paused.lock").write_text(
+            json.dumps({
+                "paused_at_utc": "2026-11-29T10:15:00Z",
+                "status": "PAUSED_QUOTA_GEMINI",
+                "reason": "Test pause MCP isolé",
+                "quota_source": "jsonl_429",
+                "gemini_quota_pct": 0.0,
+                "gemini_resets_utc": "2026-11-29T15:00:00Z",
+            }),
+            encoding="utf-8",
+        )
+        mcp_env = os.environ.copy()
+        mcp_env["WESNOTH_STUDIO_ROOT"] = str(tmp_root)
+        p_paused = subprocess.Popen(
+            [sys.executable, str(STUDIO_ROOT / "studio" / "mcp" / "wesnoth_v2_mcp_server.py")],
+            stdin=subprocess.PIPE,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+            text=True,
+            env=mcp_env,
+        )
+        try:
+            def rpc_paused(obj):
+                p_paused.stdin.write(json.dumps(obj) + "\n")
+                p_paused.stdin.flush()
+                return json.loads(p_paused.stdout.readline())
+
+            mut_calls = [
+                ("studio_set_phase", {"studio_status": "SHOULD_BLOCK"}),
+                ("pag_add_task", {"ref": "PAG-TEST-BLK", "title": "t", "description": "d", "pole": "pole-0-dra", "owner_agent": "studio-dra-architect", "target_version": "v1.1"}),
+                ("pag_update_task", {"ref": "PAG-TEST-BLK", "status": "DONE"}),
+                ("adr_register_decision", {"ref": "ADR-999", "title": "t", "category": "c", "author_agent": "veille-agentic-ai-sota", "decision_summary": "s", "chosen_stack": "x"}),
+                ("asset_register", {"asset_code": "AST-999", "name": "a", "category": "char", "file_path": "x.glb", "license": "CC0", "owner_agent": "dev-character-artist"}),
+                ("asset_audit_forensic", {"asset_code": "AST-999"}),
+                ("qa_submit_review", {"version": "v1.1", "domain": "technical", "reviewer_agent": "qa-tech-perf-engine", "criteria": {"fps": 20}, "summary": "s"}),
+                ("qcd_record_audit", {"version": "v1.1", "recommendations": "r"}),
+                ("dra_propose_evolution", {"ref": "DRA-BLK", "title": "t", "author_agent": "studio-dra-architect", "target_area": "hooks", "hypothesis": "h"}),
+            ]
+            for idx, (m_name, m_args) in enumerate(mut_calls, 10):
+                res_m = json.loads(
+                    rpc_paused({"jsonrpc": "2.0", "id": idx, "method": "tools/call", "params": {"name": m_name, "arguments": m_args}})["result"]["content"][0]["text"]
+                )
+                check(
+                    res_m.get("ok") is False
+                    and res_m.get("error") == "STUDIO_PAUSED_QUOTA_GEMINI"
+                    and res_m.get("reason") == "Test pause MCP isolé"
+                    and res_m.get("gemini_resets_utc") == "2026-11-29T15:00:00Z",
+                    f"MCP pause lock BLOQUE mutation '{m_name}' avec STUDIO_PAUSED_QUOTA_GEMINI",
+                )
+
+            ro_calls = [
+                ("studio_get_state", {}, lambda d: isinstance(d.get("state"), dict)),
+                ("pag_list_tasks", {}, lambda d: isinstance(d.get("tasks"), list)),
+                ("adr_list_decisions", {}, lambda d: isinstance(d.get("adrs"), list)),
+                ("asset_list", {}, lambda d: isinstance(d.get("assets"), list)),
+                ("qa_get_build_verdict", {"version": "v1.1"}, lambda d: "overall_verdict" in d),
+                ("qcd_get_cycle_metrics", {"version": "v1.1"}, lambda d: "telemetry" in d),
+                ("cockpit_refresh_snapshot", {}, lambda d: d.get("ok") is True),
+            ]
+            for idx, (r_name, r_args, pred) in enumerate(ro_calls, 30):
+                res_r = json.loads(
+                    rpc_paused({"jsonrpc": "2.0", "id": idx, "method": "tools/call", "params": {"name": r_name, "arguments": r_args}})["result"]["content"][0]["text"]
+                )
+                check(
+                    res_r.get("error") != "STUDIO_PAUSED_QUOTA_GEMINI" and pred(res_r),
+                    f"MCP pause lock AUTORISE outil lecture/snapshot '{r_name}'",
+                )
+        finally:
+            p_paused.terminate()
+            p_paused.wait(timeout=5)
+
 
 def test_cockpit_and_dra():
     print("\n=== 4. CERTIFICATION COCKPIT VISUEL LIVE (/qa-report, PHASE_/DRA_, 3 PALIERS) & DRA MANAGER ===")
@@ -363,6 +602,81 @@ def test_cockpit_and_dra():
     check(
         "/qa-report?id=" in app_js,
         "Cockpit app.js : intègre le bouton-icône cliquable vers /qa-report?id=<review_id>",
+    )
+
+    # Contrôle 3 tableaux QCD DRA Org (Org-v2.0.0, Org-v2.1.0, Org-v2.1.1) + filtrage Produit + Topbar Quota + check_quota.bat
+    idx_html = (STUDIO_ROOT / "cockpit" / "index.html").read_text(encoding="utf-8")
+    for tbl_id in ("qcd-org-quality-table", "qcd-org-tokens-table", "qcd-org-duration-table"):
+        check(
+            tbl_id in idx_html and tbl_id in app_js,
+            f"Cockpit HTML/JS : tableau QCD DRA Org '{tbl_id}' présent",
+        )
+
+    expected_raw_org, expected_studio_ver, _ = get_expected_org_meta()
+    org_evo = snap.get("db", {}).get("qcd_org_evolution", [])
+    org_vers_present = [o.get("org_version") for o in org_evo]
+    expected_org_hist = ("Org-v2.0.0", "Org-v2.1.0", "Org-v2.1.1", expected_raw_org)
+    check(
+        all(v in org_vers_present for v in expected_org_hist),
+        f"org_introspector : qcd_org_evolution couvre l'historique complet dont {expected_raw_org} ({org_vers_present})",
+    )
+    required_org_keys = {
+        "org_version", "certification_status", "evolutions_count",
+        "total_calls", "io_tokens", "started_at_utc", "ended_at_utc", "wall_clock_seconds",
+    }
+    check(
+        all(required_org_keys.issubset(o.keys()) for o in org_evo),
+        "org_introspector : structure complète des 3 axes Qualité/Coût/Délai présente dans qcd_org_evolution",
+    )
+
+    prod_evo = snap.get("db", {}).get("qcd_versions_evolution", [])
+    prod_vers = [p.get("version") for p in prod_evo]
+    check(
+        "v1.1" in prod_vers and "v1.2" not in prod_vers,
+        f"org_introspector : filtrage QCD Produit exclut version non démarrée v1.2 ({prod_vers})",
+    )
+
+    quota_info = snap.get("quota", {})
+    check(
+        all(k in quota_info for k in ("quota_pct_display", "quota_source", "gemini_resets_utc", "daemon_age_seconds", "pause_scope_info"))
+        and "quota_pct_display" in app_js and "quota_source" in app_js and "resets_utc" in app_js,
+        "Cockpit Topbar & Snapshot : expose % réel/UNKNOWN, source, resets_utc, fraîcheur daemon et périmètre pause",
+    )
+
+    bat_txt = (STUDIO_ROOT / "check_quota.bat").read_text(encoding="utf-8", errors="ignore")
+    check(
+        "INTERVAL_SEC=30" in bat_txt and "ping -n" in bat_txt and "timeout " not in bat_txt.lower() and "quota_daemon.lock" in bat_txt,
+        "check_quota.bat : INTERVAL_SEC=30, garde mono-instance (quota_daemon.lock), ping -n et zéro timeout.exe",
+    )
+
+    # Contrôle Règle de Gestion Unique de Versionnage (0 mention figée 'Studio v2.0' / 'WF2')
+    cleanup_targets = [
+        "cockpit/index.html",
+        "cockpit/app.js",
+        "studio/scripts/cockpit_server.py",
+        "studio/scripts/org_introspector.py",
+        "studio/scripts/init_studio_db.py",
+        "check_quota.bat",
+        "LANCER_COCKPIT.bat",
+        "VERIFIER_STUDIO.bat",
+    ]
+    stale_hits = []
+    for rel_f in cleanup_targets:
+        f_txt = (STUDIO_ROOT / rel_f).read_text(encoding="utf-8", errors="ignore")
+        if re.search(r"Studio\s*v2\.0(?!\.\d)|\bv2\.0(?!\.\d)\b", f_txt, flags=re.IGNORECASE) or re.search(r"\bWF2\b", f_txt):
+            stale_hits.append(rel_f)
+    check(
+        len(stale_hits) == 0,
+        f"Zéro mention figée 'Studio v2.0' / 'v2.0' / 'WF2' dans Cockpit & scripts ({stale_hits})",
+    )
+    check(
+        '>WF<' in idx_html and 'Wesnoth Fighters :' in app_js and 'Studio :' in app_js and 'formatStudioVersion' in app_js,
+        "Cockpit UI : logo WF + séparation stricte Wesnoth Fighters (Époque/Stage) vs Studio (vX.Y.Z sans Org-)",
+    )
+    check(
+        all(key in kpis for key in ("product_version", "product_epoch", "product_stage", "studio_version"))
+        and not str(kpis.get("studio_version", "")).startswith("Org-"),
+        f"summary_kpis : expose product_version={kpis.get('product_version')}, product_epoch={kpis.get('product_epoch')}, product_stage={kpis.get('product_stage')}, studio_version={kpis.get('studio_version')}",
     )
 
     # Préparer un review_id de test (existant ou sonde éphémère) pour certifier GET /qa-report?id=...
@@ -419,14 +733,24 @@ def test_cockpit_and_dra():
         [sys.executable, str(STUDIO_ROOT / "studio" / "scripts" / "dra_org_manager.py"), "status"],
         capture_output=True, text=True
     )
-    check(dra.returncode == 0 and "Org-v2.1.1" in dra.stdout, "DRA Org Manager opérationnel (Org-v2.1.1)")
-    snaps = list((STUDIO_ROOT / "studio" / "data" / "org_snapshots").glob("Org-v2.1.0_*.zip"))
-    check(len(snaps) >= 1, f"Snapshot ZIP de rollback Org-v2.1.0 scellé sur disque ({len(snaps)} archive(s))")
+    check(dra.returncode == 0 and expected_raw_org in dra.stdout, f"DRA Org Manager opérationnel ({expected_raw_org} / {expected_studio_ver})")
+    snaps_210 = list((STUDIO_ROOT / "studio" / "data" / "org_snapshots").glob("Org-v2.1.0_*.zip"))
+    snaps_211 = list((STUDIO_ROOT / "studio" / "data" / "org_snapshots").glob("Org-v2.1.1_*.zip"))
+    check(len(snaps_210) >= 1, f"Snapshot ZIP de rollback Org-v2.1.0 scellé sur disque ({len(snaps_210)} archive(s))")
+    if expected_raw_org != "Org-v2.1.1":
+        check(len(snaps_211) >= 1, f"Snapshot ZIP de rollback Org-v2.1.1 scellé sur disque ({len(snaps_211)} archive(s))")
 
 
 def main():
+    studio_ver = "v2.1.1"
+    org_json = STUDIO_ROOT / "studio" / "data" / "org_version.json"
+    if org_json.exists():
+        try:
+            studio_ver = re.sub(r"^Org-", "", str(json.loads(org_json.read_text(encoding="utf-8")).get("org_version", studio_ver)), flags=re.IGNORECASE)
+        except Exception:
+            pass
     print("====================================================================")
-    print("  CERTIFICATION AUTOMATISÉE — WESNOTH FIGHTERS STUDIO v2.0 (Org-v2.1.1)")
+    print(f"  CERTIFICATION AUTOMATISÉE — WESNOTH FIGHTERS STUDIO ({studio_ver})")
     print("====================================================================")
     test_agents_skills_rules()
     test_hooks_live()
@@ -439,7 +763,7 @@ def main():
             print(f"  - {e}")
         sys.exit(1)
     else:
-        print("🟢 100 % CERTIFIÉ — STUDIO v2.0 (Org-v2.1.1) PRÊT POUR PRODUCTION ANTIGRAVITY")
+        print(f"🟢 100 % CERTIFIÉ — WESNOTH FIGHTERS STUDIO ({studio_ver}) PRÊT POUR PRODUCTION ANTIGRAVITY")
         sys.exit(0)
 
 

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-Introspecteur Live du Studio v2.0 — Source de Vérité Temps Réel pour le Cockpit Visuel.
+Introspecteur Live — Wesnoth Fighters Studio (Source de Vérité Temps Réel pour le Cockpit Visuel).
 Scanne directement .agents/ (agents, skills, hooks, plugins/MCP), toutes les Rules AGENTS.md,
 et interroge studio/data/studio_v2.db (PAG, ADR, Assets, QA, QCD, DRA, Télémétrie).
 Reconnaît les 3 paliers Gemini 4 : ★ CARBON (DRA) • ★ NEON (Pro) • ⚡ HYDROGEN (Exécution).
@@ -13,7 +13,7 @@ import os
 import re
 import sqlite3
 import threading
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 _WRITE_LOCK = threading.Lock()
@@ -22,6 +22,9 @@ STUDIO_ROOT = Path(__file__).resolve().parents[2]
 AGENTS_ROOT = STUDIO_ROOT / ".agents"
 DB_PATH = STUDIO_ROOT / "studio" / "data" / "studio_v2.db"
 ORG_JSON = STUDIO_ROOT / "studio" / "data" / "org_version.json"
+ORG_SNAPSHOTS_DIR = STUDIO_ROOT / "studio" / "data" / "org_snapshots"
+SENTINEL_FILE = STUDIO_ROOT / "studio" / "data" / "quota_sentinel.json"
+PAUSE_LOCK_FILE = STUDIO_ROOT / "studio" / "data" / "studio_paused.lock"
 SNAPSHOT_OUT = STUDIO_ROOT / "cockpit" / "data" / "studio_snapshot.json"
 
 POLE_ORDER = [
@@ -318,7 +321,324 @@ def _estimate_window_tokens(cur, t_start_iso: str, t_end_iso: str) -> dict:
     }
 
 
-def query_db():
+def _read_transcript_exact_tokens(conv_ids: list[str]) -> dict:
+    """Lit les compteurs exacts input/output/cache_read tokens dans les transcripts JSONL."""
+    brain_root = Path.home() / ".gemini" / "antigravity" / "brain"
+    inp = 0
+    cache = 0
+    out = 0
+    steps = 0
+    matched = 0
+    for cid in conv_ids:
+        if not cid or cid == "unknown":
+            continue
+        tpath = brain_root / cid / ".system_generated" / "logs" / "transcript.jsonl"
+        if not tpath.is_file():
+            continue
+        conv_steps = 0
+        try:
+            with open(tpath, "r", encoding="utf-8", errors="ignore") as f:
+                for line in f:
+                    if '"PLANNER_RESPONSE"' not in line:
+                        continue
+                    try:
+                        obj = json.loads(line)
+                    except Exception:
+                        continue
+                    if obj.get("type") == "PLANNER_RESPONSE":
+                        conv_steps += 1
+                        inp += int(obj.get("input_tokens") or 0)
+                        cache += int(obj.get("cache_read_tokens") or 0)
+                        out += int(obj.get("output_tokens") or 0)
+        except OSError:
+            continue
+        if conv_steps > 0:
+            steps += conv_steps
+            matched += 1
+    return {
+        "matched_transcripts": matched,
+        "planner_steps": steps,
+        "input_tokens": inp,
+        "output_tokens": out,
+        "cache_read_tokens": cache,
+        "io_tokens": inp + out,
+    }
+
+
+def _build_qcd_org_evolution(cur, data: dict, org_meta: dict) -> list[dict]:
+    """
+    Construit les métriques longitudinales QCD des versions d'organisation DRA (Org-vX.Y.Z)
+    100 % depuis org_version.json, studio_v2.db (dra_evolutions, pag_tasks, telemetry_events),
+    org_snapshots/ et les transcripts JSONL réels (0 chiffre inventé).
+    """
+    history = list(org_meta.get("history") or [])
+    if not history:
+        return []
+    history.sort(key=lambda h: _version_sort_key(h.get("version", "Org-v2.0.0")))
+    history = history[-10:]
+
+    current_org_ver = org_meta.get("org_version") or data.get("state", {}).get("org_version", "Org-v2.1.1")
+    studio_status = str(data.get("state", {}).get("studio_status") or "")
+    dra_evos = data.get("dra_evolutions") or []
+    pag_tasks = data.get("pag_tasks") or []
+
+    org_evo = []
+    assigned_conv_ids = set()
+    for idx, h in enumerate(history):
+        ver = str(h.get("version") or "Org-v2.0.0")
+        ended_at_utc = str(h.get("timestamp") or "")
+        prev_ended_at_utc = str(history[idx - 1].get("timestamp") or "") if idx > 0 else None
+        ver_compact = re.sub(r"[^0-9]", "", ver)
+
+        matched_evos = []
+        for e in dra_evos:
+            applied = str(e.get("org_version_applied") or "").strip()
+            ref_up = str(e.get("ref") or "").upper()
+            c_at = str(e.get("created_at") or "")
+            has_explicit_ver_ref = bool(re.search(r"DRA-V\d+", ref_up))
+            if applied:
+                if applied == ver:
+                    matched_evos.append(e)
+            elif has_explicit_ver_ref:
+                if ver_compact and f"DRA-V{ver_compact}" in ref_up:
+                    matched_evos.append(e)
+            elif idx > 0 and prev_ended_at_utc and c_at and prev_ended_at_utc < c_at <= ended_at_utc:
+                matched_evos.append(e)
+
+        matched_dra_tasks = []
+        for t in pag_tasks:
+            is_dra = (t.get("owner_agent") == "studio-dra-architect") or ("-DRA-" in str(t.get("ref") or "").upper())
+            if not is_dra:
+                continue
+            title = str(t.get("title") or "")
+            c_at = str(t.get("created_at") or "")
+            if ver in title:
+                matched_dra_tasks.append(t)
+            elif idx > 0 and prev_ended_at_utc and t.get("status") == "DONE" and c_at and prev_ended_at_utc < c_at <= ended_at_utc:
+                matched_dra_tasks.append(t)
+
+        dra_conv_ids = []
+        total_calls = 0
+        carbon_calls = 0
+        pro_calls = 0
+        hydrogen_calls = 0
+        verify_runs_ok = 0
+        models_used = []
+        min_tel_ts = None
+        max_tel_ts = None
+        fallback_io_tokens = 0
+
+        if idx > 0 and prev_ended_at_utc and ended_at_utc:
+            dt_prev_end = _parse_iso_utc(prev_ended_at_utc)
+            dt_cur_end = _parse_iso_utc(ended_at_utc)
+            win_start_iso = (dt_prev_end + timedelta(seconds=10)).isoformat() if dt_prev_end else prev_ended_at_utc
+            win_end_iso = (dt_cur_end + timedelta(seconds=10)).isoformat() if dt_cur_end else ended_at_utc
+            cid_rows = cur.execute(
+                """
+                SELECT DISTINCT conversation_id
+                FROM telemetry_events
+                WHERE timestamp_utc > ? AND timestamp_utc <= ?
+                  AND (
+                    model_name LIKE '%carbon%'
+                    OR (tool_name = 'run_command' AND args_preview LIKE '%dra_org_manager.py%promote%')
+                    OR (tool_name IN ('write_file', 'edit_file') AND args_preview LIKE '%org_staging%')
+                  )
+                """,
+                (win_start_iso, win_end_iso),
+            ).fetchall()
+            for r in cid_rows:
+                cid = str(r[0] or "")
+                if cid and cid not in assigned_conv_ids:
+                    dra_conv_ids.append(cid)
+                    assigned_conv_ids.add(cid)
+
+        if dra_conv_ids:
+            placeholders = ",".join("?" for _ in dra_conv_ids)
+            t_rows = cur.execute(
+                f"""
+                SELECT conversation_id, model_name, step_idx, tool_name, args_preview, status, timestamp_utc,
+                       LENGTH(COALESCE(args_preview, '')) AS arg_bytes
+                FROM telemetry_events
+                WHERE conversation_id IN ({placeholders})
+                ORDER BY timestamp_utc ASC
+                """,
+                tuple(dra_conv_ids),
+            ).fetchall()
+            total_calls = len(t_rows)
+            models_set = set()
+            for r in t_rows:
+                mname = str(r["model_name"] or "")
+                mlow = mname.lower()
+                if mname:
+                    models_set.add(mname)
+                step_idx = max(1, int(r["step_idx"] or 1))
+                arg_b = int(r["arg_bytes"] or 0)
+                fallback_io_tokens += 1200 + (step_idx * 180) + (arg_b // 3)
+                if "carbon" in mlow:
+                    carbon_calls += 1
+                elif ("neon" in mlow) or ("pro" in mlow):
+                    pro_calls += 1
+                else:
+                    hydrogen_calls += 1
+                if "verify_studio_v2" in str(r["args_preview"] or "") and str(r["status"] or "") == "OK":
+                    verify_runs_ok += 1
+            models_used = sorted(models_set)
+            if t_rows:
+                min_tel_ts = str(t_rows[0]["timestamp_utc"])
+                max_tel_ts = str(t_rows[-1]["timestamp_utc"])
+
+        if dra_conv_ids:
+            tx = _read_transcript_exact_tokens(dra_conv_ids)
+            if tx["matched_transcripts"] > 0 and tx["io_tokens"] > 0:
+                io_tokens = tx["io_tokens"]
+                input_tokens = tx["input_tokens"]
+                output_tokens = tx["output_tokens"]
+                cache_tokens = tx["cache_read_tokens"]
+                token_source = "transcript_exact"
+            else:
+                io_tokens = fallback_io_tokens
+                input_tokens = None
+                output_tokens = None
+                cache_tokens = 0
+                token_source = "telemetry_fallback"
+        else:
+            io_tokens = 0
+            input_tokens = 0
+            output_tokens = 0
+            cache_tokens = 0
+            token_source = "pre_telemetry_baseline" if idx == 0 else "no_telemetry"
+
+        if idx == 0:
+            started_at_utc = ended_at_utc
+            wall_clock_sec = 0.0
+            dra_exec_sec = 0.0
+        else:
+            start_cands = [str(t["created_at"]) for t in matched_dra_tasks if t.get("created_at")]
+            if min_tel_ts:
+                start_cands.append(min_tel_ts)
+            valid_starts = [s for s in start_cands if _parse_iso_utc(s) is not None]
+            started_at_utc = min(valid_starts, key=lambda x: _parse_iso_utc(x)) if valid_starts else ended_at_utc
+            dt_s = _parse_iso_utc(started_at_utc)
+            dt_e = _parse_iso_utc(ended_at_utc)
+            wall_clock_sec = round((dt_e - dt_s).total_seconds(), 1) if (dt_s and dt_e and dt_e >= dt_s) else 0.0
+            dt_ts = _parse_iso_utc(min_tel_ts)
+            dt_te = _parse_iso_utc(max_tel_ts)
+            dra_exec_sec = round((dt_te - dt_ts).total_seconds(), 1) if (dt_ts and dt_te and dt_te >= dt_ts) else 0.0
+
+        rollback_snap = h.get("rollback_snapshot")
+        if not rollback_snap and ORG_SNAPSHOTS_DIR.exists():
+            matches_z = sorted(ORG_SNAPSHOTS_DIR.glob(f"{ver}_*.zip"))
+            if matches_z:
+                rollback_snap = matches_z[0].name
+
+        is_active = (ver == current_org_ver)
+        if idx == 0:
+            cert_status = "SOCLE_INITIAL"
+            cert_rate = None
+        elif verify_runs_ok > 0 or (is_active and "CERTIFIED" in studio_status):
+            cert_status = "CERTIFIED_PASS"
+            cert_rate = 100.0
+        elif rollback_snap:
+            cert_status = "PROMOTED"
+            cert_rate = None
+        else:
+            cert_status = "EN_COURS"
+            cert_rate = None
+
+        org_evo.append({
+            "org_version": ver,
+            "is_active": is_active,
+            "certification_status": cert_status,
+            "certification_rate_pct": cert_rate,
+            "verify_runs_ok": verify_runs_ok,
+            "evolutions_count": len(matched_evos),
+            "dra_pag_done_count": len(matched_dra_tasks),
+            "files_applied": h.get("files_applied"),
+            "rollback_snapshot": rollback_snap or "",
+            "reason": str(h.get("reason") or ""),
+            "started_at_utc": started_at_utc,
+            "ended_at_utc": ended_at_utc,
+            "wall_clock_seconds": wall_clock_sec,
+            "dra_exec_seconds": dra_exec_sec,
+            "total_calls": total_calls,
+            "carbon_calls": carbon_calls,
+            "pro_calls": pro_calls,
+            "hydrogen_calls": hydrogen_calls,
+            "models_used": models_used,
+            "io_tokens": io_tokens,
+            "input_tokens": input_tokens,
+            "output_tokens": output_tokens,
+            "cache_read_tokens": cache_tokens,
+            "token_source": token_source,
+        })
+    return org_evo
+
+
+def build_quota_status_info(state: dict) -> dict:
+    """Assemble la vérité temps réel quota + fraîcheur du daemon sans faux 100 %."""
+    sentinel = {}
+    if SENTINEL_FILE.exists():
+        try:
+            sentinel = json.loads(SENTINEL_FILE.read_text(encoding="utf-8"))
+        except Exception:
+            sentinel = {}
+
+    lock_meta = None
+    lock_exists = PAUSE_LOCK_FILE.exists()
+    if lock_exists:
+        try:
+            lock_meta = json.loads(PAUSE_LOCK_FILE.read_text(encoding="utf-8"))
+        except Exception:
+            lock_meta = {}
+
+    status = str(sentinel.get("status") or state.get("quota_status") or "UNKNOWN_NO_TELEMETRY")
+    raw_pct = sentinel.get("gemini_quota_pct")
+    if raw_pct is None and "quota_gemini_pct" in state:
+        raw_state_pct = str(state.get("quota_gemini_pct") or "").strip()
+        if raw_state_pct and raw_state_pct.upper() != "UNKNOWN":
+            try:
+                raw_pct = float(raw_state_pct)
+            except ValueError:
+                raw_pct = None
+
+    quota_source = str(sentinel.get("quota_source") or state.get("quota_source") or "no_recent_telemetry")
+    resets_utc = sentinel.get("gemini_resets_utc") or state.get("quota_resets_utc") or None
+    if resets_utc == "":
+        resets_utc = None
+    checked_at_utc = sentinel.get("checked_at_utc") or state.get("quota_last_check_utc") or None
+    telemetry_at_utc = sentinel.get("telemetry_at_utc") or state.get("quota_telemetry_at_utc") or None
+    interval_sec = int(sentinel.get("check_interval_seconds") or state.get("quota_check_interval_sec") or 30)
+    reason = str(sentinel.get("reason") or state.get("quota_reason") or "")
+
+    now_utc = datetime.now(timezone.utc)
+    dt_chk = _parse_iso_utc(checked_at_utc)
+    age_sec = round(max(0.0, (now_utc - dt_chk).total_seconds()), 1) if dt_chk else None
+    daemon_alive = (age_sec is not None) and (age_sec <= max(90, interval_sec * 3))
+
+    return {
+        "status": status,
+        "paused": bool(lock_exists or status == "PAUSED_QUOTA_GEMINI"),
+        "pause_lock_exists": lock_exists,
+        "lock_meta": lock_meta,
+        "gemini_quota_pct": raw_pct,
+        "quota_pct_display": f"{float(raw_pct):.0f}%" if raw_pct is not None else "UNKNOWN",
+        "quota_source": quota_source,
+        "gemini_resets_utc": resets_utc,
+        "checked_at_utc": checked_at_utc,
+        "telemetry_at_utc": telemetry_at_utc,
+        "check_interval_seconds": interval_sec,
+        "daemon_age_seconds": age_sec,
+        "daemon_alive": daemon_alive,
+        "reason": reason,
+        "pause_scope_info": (
+            "Le verrou studio/data/studio_paused.lock bloque les Hooks PreToolUse et les mutations MCP dès détection "
+            "429/0% ; les appels LLM déjà en cours ou interrompus côté client Antigravity nécessitent une reprise "
+            "client/PDG après levée automatique du verrou."
+        ),
+    }
+
+
+def query_db(org_meta: dict | None = None):
     data = {
         "state": {},
         "pag_tasks": [],
@@ -329,6 +649,7 @@ def query_db():
         "dra_evolutions": [],
         "telemetry_summary": {"total_calls": 0, "error_calls": 0, "by_tool": [], "by_model": [], "recent": []},
         "qcd_versions_evolution": [],
+        "qcd_org_evolution": [],
     }
     if not DB_PATH.exists():
         return data
@@ -372,11 +693,14 @@ def query_db():
         if r.get("version"):
             all_versions_set.add(r["version"])
     for r in data["qa_reviews"]:
-        if r.get("version"):
-            all_versions_set.add(r["version"])
-    for r in data["pag_tasks"]:
-        if r.get("target_version") and (r["target_version"] == active_ver or r.get("status") in ("IN_PROGRESS", "DONE")):
-            all_versions_set.add(r["target_version"])
+        v_rev = str(r.get("version") or "").strip()
+        if v_rev and not v_rev.startswith("v0.0-"):
+            all_versions_set.add(v_rev)
+    for k in data["state"].keys():
+        if k.startswith("cycle_start_utc_"):
+            v_key = k[len("cycle_start_utc_"):].strip()
+            if v_key:
+                all_versions_set.add(v_key)
 
     sorted_versions = sorted(all_versions_set, key=_version_sort_key)[-10:]
     global_min_tel_row = cur.execute("SELECT MIN(timestamp_utc), MAX(timestamp_utc) FROM telemetry_events").fetchone()
@@ -534,6 +858,9 @@ def query_db():
         })
 
     data["qcd_versions_evolution"] = versions_evo
+    if org_meta is None:
+        org_meta = json.loads(ORG_JSON.read_text(encoding="utf-8")) if ORG_JSON.exists() else {"org_version": "Org-v2.1.1", "history": []}
+    data["qcd_org_evolution"] = _build_qcd_org_evolution(cur, data, org_meta)
     conn.close()
     return data
 
@@ -544,8 +871,9 @@ def build_snapshot(write_file=True):
     rules = introspect_rules()
     hooks = introspect_hooks()
     plugins, mcp_tools = introspect_plugins_and_mcp()
-    db_data = query_db()
     org_meta = json.loads(ORG_JSON.read_text(encoding="utf-8")) if ORG_JSON.exists() else {"org_version": "Org-v2.1.0"}
+    db_data = query_db(org_meta=org_meta)
+    quota_info = build_quota_status_info(db_data.get("state", {}))
 
     poles = []
     for pid, label, color, track in POLE_ORDER:
@@ -653,10 +981,24 @@ def build_snapshot(write_file=True):
 
     active_stg_info = qa_stages[active_build_stage]
 
+    m_ep = re.match(r"^v(\d+)\.", str(active_ver or "").strip(), flags=re.IGNORECASE)
+    if m_ep:
+        product_epoch = int(m_ep.group(1))
+    elif str(st_map.get("active_epoch") or "").isdigit():
+        product_epoch = int(st_map["active_epoch"])
+    else:
+        product_epoch = 1
+
+    validated_stages = [stg for stg in stages_seen if qa_stages[stg]["stage_verdict"] == "HOMOLOGUE"]
+    latest_product_stage = validated_stages[-1] if validated_stages else (stages_seen[-1] if stages_seen else 0)
+    raw_studio_ver = str(org_meta.get("org_version") or st_map.get("org_version") or "v2.1.1")
+    clean_studio_ver = re.sub(r"^Org-", "", raw_studio_ver, flags=re.IGNORECASE)
+
     snapshot = {
         "generated_at_utc": datetime.now(timezone.utc).isoformat(),
         "studio_root": str(STUDIO_ROOT),
         "org_meta": org_meta,
+        "quota": quota_info,
         "summary_kpis": {
             "poles": len(poles),
             "agents": len(agents),
@@ -676,6 +1018,10 @@ def build_snapshot(write_file=True):
             "active_build_stage": active_build_stage,
             "active_stage_verdict": active_stg_info["stage_verdict"],
             "stages_count": len(all_stage_nums),
+            "product_version": active_ver,
+            "product_epoch": product_epoch,
+            "product_stage": latest_product_stage,
+            "studio_version": clean_studio_ver,
         },
         "poles": poles,
         "agents": agents,

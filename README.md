@@ -1,4 +1,4 @@
-# ⚔️ Wesnoth Fighters — `v1.1` (Homologuée) & Studio Agentique v2.0 (`Org-v2.1.1`)
+# ⚔️ Wesnoth Fighters = v1.1 (Époque 1 • Stage #4) — Wesnoth Fighters Studio (Studio = v2.1.2)
 
 > **Jeu de combat 3D 1v1 moderne (Godot 4 Forward+, simulation déterministe à 60 Hz) dans l'univers de *The Battle for Wesnoth***, conçu et homologué par une usine logicielle multi-agents spécialisée (**6 Pôles • 28 Agents • 15 Skills • 16 Outils MCP • 4 Hooks Déterministes**).
 
@@ -68,7 +68,11 @@
 
 ---
 
-## 🏛️ Architecture du Studio Agentique v2.0 (`Org-v2.1.1`)
+## 🏛️ Architecture de Wesnoth Fighters Studio (`Studio = v2.1.2`)
+
+- **Règle de versionnage canonique (2 versions uniquement)** :
+  - **Version Produit** : **`Wesnoth Fighters = v[Époque].[Cycle]`** *(ex. `v1.1` = Époque 1, validée après `Stage #1` → `Stage #4`)*
+  - **Version Studio (Organisation DRA)** : **`Studio = v[Majeur].[Mineur].[Patch]`** *(actuellement `Studio = v2.1.2`)*
 
 | Pôle | Rôle & Responsabilité | Agents |
 | :--- | :--- | :---: |
@@ -83,7 +87,7 @@
 
 ## 🌿 Branche GitHub (`https://github.com/SalokineTerata/wesnoth-fighters`)
 
-- **`main`** : **Wesnoth Fighters `v1.1`** & Studio Agentique v2.0 (`Org-v2.1.1`) — branche principale unique et active.
+- **`main`** : **Wesnoth Fighters = `v1.1` (Époque 1 • Stage #4)** & **Wesnoth Fighters Studio (`Studio = v2.1.2`)** — branche principale unique et active.
 
 ---
 

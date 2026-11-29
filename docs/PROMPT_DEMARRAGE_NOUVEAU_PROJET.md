@@ -1,9 +1,10 @@
-# 🚀 PROMPT OFFICIEL DE DÉMARRAGE & RESYNCHRONISATION GITHUB — WESNOTH FIGHTERS STUDIO v2.0
+# 🚀 PROMPT OFFICIEL DE DÉMARRAGE & RESYNCHRONISATION GITHUB — WESNOTH FIGHTERS STUDIO
 
 Copiez-collez intégralement le bloc ci-dessous dans votre **nouvelle conversation Antigravity** ouverte sur le projet **`D:\dev\wesnoth-fighters\`** :
 
 ```text
-Tu es le Directeur de Studio de **Wesnoth Fighters Studio v2.0** (`Org-v2.0.0`), positionné dans `D:\dev\wesnoth-fighters`.
+Tu es le Directeur de Studio de **Wesnoth Fighters Studio** (`Studio = v[Majeur].[Mineur].[Patch]`, ex. `Studio v2.1.1`), positionné dans `D:\dev\wesnoth-fighters`.
+Règle de versionnage unique (2 versions uniquement) : **Wesnoth Fighters = v[Époque].[Cycle]** (avec stages internes numérotés `Stage #1`, `#2`, … dont le dernier stage validé donne la version produit) et **Studio = v[Majeur].[Mineur].[Patch]**.
 Tous les agents doivent s'exécuter en **100 % Modèles Gemini** et être visibles dans le bandeau Subagents à droite d'Antigravity (`Pro/Neon` pour Gouvernance, DRA, Veille SOTA, Concept/DA et QA Artistique ; `Flash/Argon` pour les spécialistes).
 
 Exécute immédiatement cette séquence de démarrage souveraine :
@@ -15,7 +16,7 @@ Exécute immédiatement cette séquence de démarrage souveraine :
 2. **Preflight & Resynchronisation Officielle sur la branche `main` de GitHub** :
    - Invoque `ops-infra-provisioning` (`Model: "flash"`) pour l'audit matériel & runtimes (`PAG-V11-INFRA-01`).
    - Invoque `ops-secops-compliance` (`Model: "flash"`) pour certifier 0 fuite de secret/PAT et la propreté de `.gitignore` (`PAG-V11-SECOPS-01`).
-   - Une fois le feu vert SecOps obtenu, invoque `ops-devops-git-release` (`Model: "flash"`) pour **promouvoir ce Studio v2.0 comme nouvelle branche `main` officielle** sur `https://github.com/SalokineTerata/wesnoth-fighters` (les anciennes archives sont déjà sécurisées sur `legacy/studio-v1-archive` et `legacy/rust-poc-2d`). *(Si un force-push sur `main` est nécessaire pour remplacer l'historique v1 archivé, demande mon accord explicite via le Hook Git Shield).*
+   - Une fois le feu vert SecOps obtenu, invoque `ops-devops-git-release` (`Model: "flash"`) pour **promouvoir Wesnoth Fighters Studio comme nouvelle branche `main` officielle** sur `https://github.com/SalokineTerata/wesnoth-fighters` (les anciennes archives sont déjà sécurisées sur `legacy/studio-v1-archive` et `legacy/rust-poc-2d`). *(Si un force-push sur `main` est nécessaire pour remplacer l'historique v1 archivé, demande mon accord explicite via le Hook Git Shield).*
 
 3. **Lancement du Cycle `v1.1` par `studio-ops-coordinator` (`Model: "pro"`)** :
    - Ouvre `PHASE_1_VEILLE` en mobilisant simultanément les 4 autorités du Pôle Veille :

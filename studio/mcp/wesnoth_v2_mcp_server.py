@@ -1,12 +1,13 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-Serveur MCP officiel — Wesnoth Fighters Studio v2.0 (Stdio JSON-RPC 2.0, 0 dépendance externe).
+Serveur MCP officiel — Wesnoth Fighters Studio (Stdio JSON-RPC 2.0, 0 dépendance externe).
 Expose 16 outils déterministes avec verrous anti-complaisance côté serveur :
 - Loi du Facteur Limitant calculée en dur côté serveur dans qa_submit_review.
 - Preuve visuelle (.png réel existant sur disque) obligatoire pour les reviews artistiques/animation.
-- Auto-création d'un ticket de coresponsabilité Pôle Veille sur tout Veto artistique/animation.
+- Auto-création d'un ticket de coresponsabilité Pôle Veille sur tout VETO artistique/animation.
 - Audit forensique AST/GLB anti-primitives dans asset_audit_forensic.
+- Garde déterministe studio_paused.lock (Invariant 8) bloquant toute mutation si PAUSED_QUOTA_GEMINI.
 """
 
 import json
@@ -17,11 +18,53 @@ import sys
 from datetime import datetime, timezone
 from pathlib import Path
 
-STUDIO_ROOT = Path(os.environ.get("WESNOTH_STUDIO_ROOT", Path(__file__).resolve().parents[2]))
+_CODE_ROOT = Path(__file__).resolve().parents[2]
+_ENV_ROOT = os.environ.get("WESNOTH_STUDIO_ROOT", "").strip()
+STUDIO_ROOT = Path(_ENV_ROOT) if _ENV_ROOT else _CODE_ROOT
 DB_PATH = STUDIO_ROOT / "studio" / "data" / "studio_v2.db"
-SCRIPTS_DIR = STUDIO_ROOT / "studio" / "scripts"
+SCRIPTS_DIR = _CODE_ROOT / "studio" / "scripts"
 if str(SCRIPTS_DIR) not in sys.path:
     sys.path.insert(0, str(SCRIPTS_DIR))
+
+MUTATION_TOOLS = {
+    "studio_set_phase",
+    "pag_add_task",
+    "pag_update_task",
+    "adr_register_decision",
+    "asset_register",
+    "asset_audit_forensic",
+    "qa_submit_review",
+    "qcd_record_audit",
+    "dra_propose_evolution",
+}
+
+
+def _resolve_studio_root() -> Path:
+    env_root = os.environ.get("WESNOTH_STUDIO_ROOT", "").strip()
+    return Path(env_root) if env_root else STUDIO_ROOT
+
+
+def _check_pause_lock(tool_name: str):
+    if tool_name not in MUTATION_TOOLS:
+        return None
+    lock_file = _resolve_studio_root() / "studio" / "data" / "studio_paused.lock"
+    if not lock_file.exists():
+        return None
+    meta = {}
+    try:
+        loaded = json.loads(lock_file.read_text(encoding="utf-8"))
+        if isinstance(loaded, dict):
+            meta = loaded
+    except Exception:
+        meta = {}
+    return {
+        "ok": False,
+        "error": "STUDIO_PAUSED_QUOTA_GEMINI",
+        "tool": tool_name,
+        "reason": meta.get("reason") or "Studio en pause déterministe (studio_paused.lock actif).",
+        "gemini_resets_utc": meta.get("gemini_resets_utc"),
+        "quota_source": meta.get("quota_source"),
+    }
 
 
 def utcnow():
@@ -632,6 +675,13 @@ def call_tool(name: str, args: dict):
         conn.close()
 
 
+def handle_tools_call(tname: str, targs: dict):
+    pause_err = _check_pause_lock(tname)
+    if pause_err is not None:
+        return pause_err
+    return call_tool(tname, targs)
+
+
 def handle_rpc(req: dict):
     req_id = req.get("id")
     method = req.get("method", "")
@@ -654,7 +704,7 @@ def handle_rpc(req: dict):
     if method == "tools/call":
         tname = params.get("name", "")
         targs = params.get("arguments", {}) or {}
-        res = call_tool(tname, targs)
+        res = handle_tools_call(tname, targs)
         return {
             "jsonrpc": "2.0",
             "id": req_id,
