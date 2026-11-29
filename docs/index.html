@@ -1,0 +1,731 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Wesnoth Fighters = v1.1 (Époque 1 • Stage #4) — Jeu de Combat 3D Libre | Wesnoth Fighters Studio</title>
+  <meta name="description" content="Wesnoth Fighters v1.1 : jeu de combat 3D 1v1 déterministe à 60 Hz sous Godot 4 Forward+ (Vulkan) dans l'univers libre de The Battle for Wesnoth. Licence GNU GPL-2.0-or-later.">
+  <meta property="og:title" content="Wesnoth Fighters = v1.1 (Époque 1 • Stage #4)">
+  <meta property="og:description" content="Jeu de combat 3D 1v1 déterministe à 60 Hz dans l'univers de The Battle for Wesnoth, homologué Red Team QA 12.0/20 (5/5 domaines PASS).">
+  <meta property="og:type" content="website">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <a class="sr-only" href="#main-content">Aller au contenu principal</a>
+
+  <header class="site-header">
+    <div class="container nav-bar">
+      <a class="brand" href="#top" aria-label="Wesnoth Fighters Accueil">
+        <span class="brand-crest" aria-hidden="true">WF</span>
+        <span class="brand-text">
+          <span class="brand-title">Wesnoth Fighters</span>
+          <span class="brand-sub">v1.1 (Époque 1 • Stage #4) • Studio = v2.1.2</span>
+        </span>
+      </a>
+
+      <nav class="nav-links" aria-label="Navigation principale">
+        <a href="#qa-verdict">Verdict QA</a>
+        <a href="#roster">Roster &amp; Arène</a>
+        <a href="#controls">Contrôles Xbox</a>
+        <a href="#gallery">Galerie HD</a>
+        <a href="#changelog">Changelog &amp; Lancer</a>
+        <a class="nav-cta" href="https://github.com/SalokineTerata/wesnoth-fighters" target="_blank" rel="noopener noreferrer">Code GitHub</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main-content">
+    <!-- ==================== HERO ==================== -->
+    <section id="top" class="hero">
+      <div class="container hero-grid">
+        <div>
+          <div class="hero-badges">
+            <span class="pill pill-gold">Wesnoth Fighters = v1.1 (Époque 1 • Stage #4)</span>
+            <span class="pill pill-pass">QA Red Team : 12.0 / 20 PASS (5/5)</span>
+            <span class="pill">GNU GPL-2.0-or-later</span>
+          </div>
+
+          <h1>L'acier de <span class="accent">Weldyn</span> à 60&nbsp;Hz déterministes</h1>
+
+          <p class="hero-lead">
+            <strong>Wesnoth Fighters</strong> est un jeu de combat 3D 1v1 en vue 2.5D propulsé par
+            <strong>Godot 4.7.2 Forward+ (Vulkan)</strong> et ancré dans l'univers libre de
+            <em>The Battle for Wesnoth</em>. Pensé <strong>100&nbsp;% Manette Xbox First</strong>,
+            il combine une simulation de combat déterministe en entiers fixes (60&nbsp;Hz) et un rendu
+            PBR stylisé Dark Fantasy, produit par <strong>Wesnoth Fighters Studio (Studio = v2.1.2)</strong>.
+          </p>
+
+          <div class="hero-actions">
+            <a class="btn btn-primary" href="https://github.com/SalokineTerata/wesnoth-fighters" target="_blank" rel="noopener noreferrer">
+              Voir le dépôt GitHub
+            </a>
+            <a class="btn btn-secondary" href="#gallery">
+              Explorer les captures HD
+            </a>
+            <a class="btn btn-secondary" href="#controls">
+              Commandes Manette Xbox
+            </a>
+          </div>
+
+          <div class="hero-specs" aria-label="Spécifications techniques clés">
+            <div class="spec-box">
+              <span class="spec-label">Moteur</span>
+              <span class="spec-value">Godot 4.7.2 Vulkan</span>
+            </div>
+            <div class="spec-box">
+              <span class="spec-label">Simulation</span>
+              <span class="spec-value">60 Hz Déterministe</span>
+            </div>
+            <div class="spec-box">
+              <span class="spec-label">Contrôles</span>
+              <span class="spec-value">Xbox First + Clavier</span>
+            </div>
+            <div class="spec-box">
+              <span class="spec-label">Studio</span>
+              <span class="spec-value">Studio = v2.1.2</span>
+            </div>
+          </div>
+        </div>
+
+        <figure class="hero-media">
+          <img
+            src="assets/v1_1_evidence_03_attack_hit_spark_hud_drain.png"
+            alt="Duel entre Sir Konradin d'Elensefar et Grashnak Brise-Crâne dans la Cour d'Honneur de Weldyn avec Hit Spark et drain HUD"
+            width="1920"
+            height="1080">
+          <figcaption class="hero-caption">
+            <span>Capture in-game Vulkan 1920×1080 — Build Stage #4</span>
+            <span>Impact, Hit Spark &amp; Drain HUD eSport</span>
+          </figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <!-- ==================== VERDICT QA RED TEAM ==================== -->
+    <section id="qa-verdict" class="section section-alt">
+      <div class="container">
+        <div class="section-head">
+          <span class="section-kicker">Assurance Qualité Adversariale • Zéro Complaisance</span>
+          <h2>Verdict QA Red Team — Release v1.1 (Stage #4)</h2>
+          <p>
+            Chaque build candidat est évalué indépendamment sur 5 domaines par le Pôle QA Red Team selon la
+            <strong>Loi du Facteur Limitant</strong> (<code>min(axes)</code> sans dilution) : la note globale d'une
+            release correspond strictement à l'axe non-technique le plus bas, avec un filtre technique binaire de <code>20.0 / 20</code> exigé.
+          </p>
+        </div>
+
+        <div class="qa-banner" role="region" aria-label="Verdict global d'homologation v1.1">
+          <div class="qa-score-main">
+            <span class="qa-score-number">12.0 / 20</span>
+            <div class="qa-score-meta">
+              <strong>HOMOLOGUÉE PASS — Wesnoth Fighters = v1.1 (Époque 1 • Stage #4)</strong>
+              <span>5 / 5 domaines QA PASS • 52/52 tests combat 60&nbsp;Hz • 30/30 tests d'intégration Vertical Slice • 0,42&nbsp;ms/frame</span>
+            </div>
+          </div>
+          <span class="pill pill-pass">Certification Complète Stage #4</span>
+        </div>
+
+        <div class="qa-grid">
+          <article class="qa-card">
+            <div class="qa-card-top">
+              <span class="qa-domain">Technique &amp; Perf</span>
+              <span class="badge-pass">PASS</span>
+            </div>
+            <div class="qa-value">20.0 / 20</div>
+            <div class="qa-bar" aria-hidden="true"><span style="width: 100%"></span></div>
+            <p>Filtre éliminatoire strict : 52/52 tests 60&nbsp;Hz, 30/30 intégration, 0 erreur console, 0 primitive BMesh.</p>
+          </article>
+
+          <article class="qa-card">
+            <div class="qa-card-top">
+              <span class="qa-domain">Gameplay FGC</span>
+              <span class="badge-pass">PASS</span>
+            </div>
+            <div class="qa-value">14.0 / 20</div>
+            <div class="qa-bar" aria-hidden="true"><span style="width: 70%"></span></div>
+            <p>Frame data JSON, motion inputs 236/623/214, garde haute/basse, hitstop, hitboxes/hurtboxes, Training.</p>
+          </article>
+
+          <article class="qa-card">
+            <div class="qa-card-top">
+              <span class="qa-domain">Animation &amp; Game Feel</span>
+              <span class="badge-pass">PASS</span>
+            </div>
+            <div class="qa-value">12.5 / 20</div>
+            <div class="qa-bar" aria-hidden="true"><span style="width: 62.5%"></span></div>
+            <p>SkeletonProfileHumanoid, rig analytique 2-Bone IK, séquences Startup → Active → Recovery, 0 foot-sliding.</p>
+          </article>
+
+          <article class="qa-card">
+            <div class="qa-card-top">
+              <span class="qa-domain">Audio &amp; UX</span>
+              <span class="badge-pass">PASS</span>
+            </div>
+            <div class="qa-value">12.5 / 20</div>
+            <div class="qa-bar" aria-hidden="true"><span style="width: 62.5%"></span></div>
+            <p>11 SFX combat/UI + thème Weldyn Courtyard 128 BPM, navigation 100&nbsp;% manette Xbox et HUD eSport lisible.</p>
+          </article>
+
+          <article class="qa-card">
+            <div class="qa-card-top">
+              <span class="qa-domain">Visuel &amp; DA</span>
+              <span class="badge-pass">PASS</span>
+            </div>
+            <div class="qa-value">12.0 / 20</div>
+            <div class="qa-bar" aria-hidden="true"><span style="width: 60%"></span></div>
+            <p>Facteur limitant de la release : PBR stylisé ACES Filmic, éclairage 3-points, Value Blocking 3 plans.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== ROSTER & ARÈNE ==================== -->
+    <section id="roster" class="section">
+      <div class="container">
+        <div class="section-head">
+          <span class="section-kicker">Combattants &amp; Théâtre Martial d'Irdya</span>
+          <h2>Roster v1.1 &amp; Arène Royale de Weldyn</h2>
+          <p>
+            Deux archétypes asymétriques fidèles au lore de <em>The Battle for Wesnoth</em>, sculptés et texturés en
+            PBR 2K (bases CC0 MakeHuman, KayKit et Poly Haven) sans aucune primitive procédurale.
+          </p>
+        </div>
+
+        <div class="roster-grid">
+          <article class="fighter-card fighter-konradin">
+            <div class="fighter-header">
+              <div>
+                <h3>Sir Konradin d'Elensefar</h3>
+                <span class="fighter-subtitle">Épéiste de Weldyn (<code>swordsman_weldyn</code>)</span>
+              </div>
+              <span class="faction-tag tag-weldyn">Loyalistes de Weldyn</span>
+            </div>
+
+            <p>
+              Formé dans les garnisons d'Halstead avant de rejoindre la garde d'élite de Weldyn, Sir Konradin incarne
+              l'escrime disciplinée à l'épée longue bâtarde. Armure d'acier poli satiné, spallières asymétriques et
+              tabard bleu royal frappé du blason du <em>Sceptre de Feu</em>.
+            </p>
+
+            <div class="fighter-meta">
+              <div>
+                <span>Archétype FGC</span>
+                <strong>All-Rounder / Footsies</strong>
+              </div>
+              <div>
+                <span>Maillage &amp; Textures</span>
+                <strong>25&nbsp;371 tris • PBR 2048×2048 CC0</strong>
+              </div>
+            </div>
+
+            <ul class="moves-list">
+              <li><strong>Fente Solaire de Weldyn</strong> (<code>↓↘→ + X/Y/B</code> ou <code>→ + A</code>) — Percée linéaire rapide à l'épée.</li>
+              <li><strong>Garde Montante d'Halstead</strong> (<code>→↓↘ + X/Y/B</code> ou <code>↑ + A</code>) — Anti-air vertical en vrille.</li>
+              <li><strong>Pommeau Royal</strong> (<code>LB</code> ou <code>X + A</code>) — Choppe rapprochée et projection au sol.</li>
+              <li><strong>Jugement de la Couronne</strong> (<code>RT</code> — Super Art) — Tailles croisées dorées &amp; estoc finale.</li>
+            </ul>
+          </article>
+
+          <article class="fighter-card fighter-grashnak">
+            <div class="fighter-header">
+              <div>
+                <h3>Grashnak Brise-Crâne</h3>
+                <span class="fighter-subtitle">Guerrier Orque du Nord (<code>grunt_northerner</code>)</span>
+              </div>
+              <span class="faction-tag tag-orc">Tribus Orques du Nord</span>
+            </div>
+
+            <p>
+              Vétéran des fosses de Tirigaz et du Conseil de Barag Gór, Grashnak impose sa carrure voûtée et son
+              couperet cranté massif. Spallières en fer noir clouté, fourrure de loup des neiges, peintures de guerre
+              rouge sang et brassards ferrés conçus pour briser la garde adverse.
+            </p>
+
+            <div class="fighter-meta">
+              <div>
+                <span>Archétype FGC</span>
+                <strong>Heavy Brawler / Power</strong>
+              </div>
+              <div>
+                <span>Maillage &amp; Textures</span>
+                <strong>25&nbsp;699 tris • PBR 2048×2048 CC0</strong>
+              </div>
+            </div>
+
+            <ul class="moves-list">
+              <li><strong>Fendoir de Tirigaz</strong> (<code>↓↘→ + X/Y/B</code> ou <code>→ + A</code>) — Saut court &amp; abattage (hyper-armure sur <code>B</code>).</li>
+              <li><strong>Charge de Loup Noir</strong> (<code>↓↙← + X/Y/B</code> ou <code>← + A</code>) — Ruée épaule en avant avec hyper-armure.</li>
+              <li><strong>Écrasement du Clan</strong> (<code>LB</code> ou <code>X + A</code>) — Saisie brutale et projection lourde.</li>
+              <li><strong>Fureur de la Horde du Nord</strong> (<code>RT</code> — Super Art) — Furie croisée à la hache &amp; onde sismique.</li>
+            </ul>
+          </article>
+        </div>
+
+        <article class="arena-card">
+          <img
+            src="assets/v1_1_evidence_02_neutral_stance_arena.png"
+            alt="Arène Cour Royale de Weldyn avec dallage calcaire, braseros et bannières royales"
+            width="1920"
+            height="1080"
+            loading="lazy">
+          <div>
+            <h3>Arène : Cour Royale de Weldyn (<code>stage_weldyn_courtyard</code>)</h3>
+            <p>
+              Cour d'Honneur de la capitale fondée par le Roi Haldric Ier, modélisée en <strong>16&nbsp;760 triangles</strong>
+              avec textures PBR 2K Poly Haven CC0. Son éclairage crépusculaire respecte un <em>Value Blocking</em> en
+              3 plans pour détacher immédiatement les combattants de l'architecture.
+            </p>
+            <div class="arena-plans">
+              <div class="arena-plan"><strong>Plan 1 — Sol de combat (Z = 0) :</strong> Dallage calcaire plat sans obstacle pour zéro foot-sliding.</div>
+              <div class="arena-plan"><strong>Plan 2 — Périmètre intermédiaire :</strong> Colonnes royales, murets, braseros à flammes animées et 4 bannières du Sceptre de Feu.</div>
+              <div class="arena-plan"><strong>Plan 3 — Arrière-plan :</strong> Remparts crénelés, porte fortifiée à herse levée et ciel crépusculaire désaturé.</div>
+            </div>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <!-- ==================== CONTRÔLES MANETTE XBOX FIRST ==================== -->
+    <section id="controls" class="section section-alt">
+      <div class="container">
+        <div class="section-head">
+          <span class="section-kicker">Ergonomie FGC • Accessibilité Immédiate</span>
+          <h2>Commandes 100&nbsp;% Manette Xbox First &amp; Clavier P1/P2</h2>
+          <p>
+            Branchez une ou deux manettes Xbox pour jouer immédiatement (Pad #0 = Joueur 1, Pad #1 = Joueur 2).
+            Chaque action reste intégralement remappable pour manette et clavier depuis le menu Contrôles
+            (sauvegardé dans <code>user://user_controls.json</code>).
+          </p>
+        </div>
+
+        <div class="controls-layout">
+          <div class="panel">
+            <h3>Référentiel Officiel Manette Xbox</h3>
+            <div class="table-wrap">
+              <table class="controls-table">
+                <thead>
+                  <tr>
+                    <th>Action Combat / Menu</th>
+                    <th>Bouton Xbox</th>
+                    <th>Rôle en Match &amp; Entraînement</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td><strong>Déplacements / Saut / Garde</strong></td>
+                    <td><span class="xbox-btn xb-sys">D-Pad / Stick L</span></td>
+                    <td>Avancer, reculer (garde haute), s'accroupir (garde basse), sauter</td>
+                  </tr>
+                  <tr>
+                    <td><strong>Coup Rapide (Light)</strong></td>
+                    <td><span class="xbox-btn xb-x">X</span></td>
+                    <td>Attaque rapide / jab d'interruption</td>
+                  </tr>
+                  <tr>
+                    <td><strong>Coup Médian (Medium)</strong></td>
+                    <td><span class="xbox-btn xb-y">Y</span></td>
+                    <td>Attaque intermédiaire / poke de mi-distance</td>
+                  </tr>
+                  <tr>
+                    <td><strong>Coup Lourd (Heavy)</strong></td>
+                    <td><span class="xbox-btn xb-b">B</span></td>
+                    <td>Attaque puissante à fort <em>hitstun</em> et pression sur garde</td>
+                  </tr>
+                  <tr>
+                    <td><strong>Coup Spécial (Special)</strong></td>
+                    <td><span class="xbox-btn xb-a">A</span></td>
+                    <td>Coup spécial / validation de motion input (<code>236</code> / <code>623</code> / <code>214</code>)</td>
+                  </tr>
+                  <tr>
+                    <td><strong>Choppe / Déchoppe (Throw)</strong></td>
+                    <td><span class="xbox-btn xb-bumper">LB</span></td>
+                    <td>Projection rapprochée ou contre de choppe (ou <code>X + A</code>)</td>
+                  </tr>
+                  <tr>
+                    <td><strong>Macro Dash / Garde</strong></td>
+                    <td><span class="xbox-btn xb-bumper">RB</span></td>
+                    <td>Dash rapide avant/arrière ou raccourci garde</td>
+                  </tr>
+                  <tr>
+                    <td><strong>Provocation (Taunt)</strong></td>
+                    <td><span class="xbox-btn xb-lt">LT</span></td>
+                    <td>Posture de provocation martiale en combat</td>
+                  </tr>
+                  <tr>
+                    <td><strong>Super Art</strong></td>
+                    <td><span class="xbox-btn xb-rt">RT</span></td>
+                    <td>Technique ultime lorsque la jauge Super est prête</td>
+                  </tr>
+                  <tr>
+                    <td><strong>Pause / Menu</strong></td>
+                    <td><span class="xbox-btn xb-sys">Menu (Start)</span></td>
+                    <td>Ouvre le menu principal depuis le Mode Démo ou met en pause</td>
+                  </tr>
+                  <tr>
+                    <td><strong>Reset Training</strong></td>
+                    <td><span class="xbox-btn xb-sys">View (Select)</span></td>
+                    <td>Réinitialisation instantanée des positions en Mode Entraînement</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+
+            <div class="demo-callout">
+              <strong>Mode Démo (IA vs IA) automatique au lancement :</strong> dès l'ouverture du jeu, un combat
+              autonome s'anime en temps réel dans la Cour Royale de Weldyn (*Attract Mode*). Appuyez à tout moment sur
+              <kbd>Start</kbd> (manette Xbox) ou <kbd>Entrée</kbd> (clavier) pour accéder au menu Arcade, Versus Local 1v1,
+              Entraînement (Frame Data <kbd>F3</kbd> &amp; Hitboxes <kbd>F4</kbd>) ou Remapping des Contrôles.
+            </div>
+          </div>
+
+          <div class="panel">
+            <h3>Mapping Clavier par Défaut (P1 &amp; P2)</h3>
+            <p style="font-size: 0.86rem; color: var(--text-secondary); margin-top: 0;">
+              Configuré nativement pour deux joueurs sur un même clavier, personnalisable touche par touche via le menu dédié.
+            </p>
+            <div class="table-wrap">
+              <table class="controls-table">
+                <thead>
+                  <tr>
+                    <th>Action</th>
+                    <th>Clavier J1</th>
+                    <th>Clavier J2</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr><td>Directions (Haut / Bas / G / D)</td><td><kbd>W</kbd> <kbd>S</kbd> <kbd>A</kbd> <kbd>D</kbd></td><td><kbd>↑</kbd> <kbd>↓</kbd> <kbd>←</kbd> <kbd>→</kbd></td></tr>
+                  <tr><td>Coup Rapide (<code>X</code>)</td><td><kbd>U</kbd></td><td><kbd>Num 1</kbd></td></tr>
+                  <tr><td>Coup Médian (<code>Y</code>)</td><td><kbd>I</kbd></td><td><kbd>Num 2</kbd></td></tr>
+                  <tr><td>Coup Lourd (<code>B</code>)</td><td><kbd>O</kbd></td><td><kbd>Num 3</kbd></td></tr>
+                  <tr><td>Coup Spécial (<code>A</code>)</td><td><kbd>J</kbd></td><td><kbd>Num 4</kbd></td></tr>
+                  <tr><td>Choppe (<code>LB</code>)</td><td><kbd>K</kbd></td><td><kbd>Num 5</kbd></td></tr>
+                  <tr><td>Macro Dash (<code>RB</code>)</td><td><kbd>H</kbd></td><td><kbd>Num 0</kbd></td></tr>
+                  <tr><td>Provocation (<code>LT</code>)</td><td><kbd>T</kbd></td><td><kbd>Num 7</kbd></td></tr>
+                  <tr><td>Super Art (<code>RT</code>)</td><td><kbd>L</kbd></td><td><kbd>Num 6</kbd></td></tr>
+                  <tr><td>Pause (<code>Menu</code>)</td><td><kbd>P</kbd></td><td><kbd>F10</kbd></td></tr>
+                  <tr><td>Reset Training (<code>View</code>)</td><td><kbd>Backspace</kbd></td><td><kbd>F9</kbd></td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== GALERIE HD CERTIFIÉE QA ==================== -->
+    <section id="gallery" class="section">
+      <div class="container">
+        <div class="section-head">
+          <span class="section-kicker">100 % Captures Réelles In-Game • Zéro Mockup</span>
+          <h2>Galerie HD Certifiée Red Team QA (v1.1 • Stage #4)</h2>
+          <p>
+            Toutes les captures ci-dessous sont issues directement du rendu Vulkan Forward+ (1920×1080) du build
+            homologué <strong>Stage #4</strong>. Cliquez sur une image pour l'agrandir en haute définition.
+          </p>
+        </div>
+
+        <div class="gallery-filters" role="group" aria-label="Filtrer la galerie par catégorie">
+          <button class="filter-btn" type="button" data-filter="all" aria-pressed="true">Toutes (10)</button>
+          <button class="filter-btn" type="button" data-filter="combat" aria-pressed="false">Combat &amp; VFX (5)</button>
+          <button class="filter-btn" type="button" data-filter="training" aria-pressed="false">Frame Data &amp; Cycles 60&nbsp;Hz (3)</button>
+          <button class="filter-btn" type="button" data-filter="ui" aria-pressed="false">Menus &amp; Xbox First (2)</button>
+        </div>
+
+        <div class="gallery-grid" id="gallery-grid">
+          <article class="shot-card" data-category="combat">
+            <button class="shot-thumb-btn" type="button" data-src="assets/v1_1_evidence_03_attack_hit_spark_hud_drain.png" data-title="Impact, Hit Spark &amp; Drain HUD" data-desc="Frappe connectée de Sir Konradin avec Hit Spark ambre, traînée d'épée et décroissance retardée sur la barre de vie de Grashnak.">
+              <img src="assets/v1_1_evidence_03_attack_hit_spark_hud_drain.png" alt="Impact d'attaque avec Hit Spark ambre et drain HUD retardé" width="1920" height="1080" loading="lazy">
+            </button>
+            <div class="shot-body">
+              <span class="shot-tag">Combat &amp; VFX</span>
+              <h3>Impact, Hit Spark &amp; Drain HUD</h3>
+              <p>Éclats d'impact directionnels, traînée d'acier et barre de vie à drain retardé haute lisibilité.</p>
+            </div>
+          </article>
+
+          <article class="shot-card" data-category="combat">
+            <button class="shot-thumb-btn" type="button" data-src="assets/v1_1_evidence_04_guard_block_spark.png" data-title="Garde Active &amp; Block Spark (#5BA4FF)" data-desc="Sir Konradin bloque le couperet de Grashnak : onde de garde bleu acier et notification GUARD instantanée.">
+              <img src="assets/v1_1_evidence_04_guard_block_spark.png" alt="Garde active avec Block Spark bleu acier face au couperet de Grashnak" width="1920" height="1080" loading="lazy">
+            </button>
+            <div class="shot-body">
+              <span class="shot-tag">Combat &amp; VFX</span>
+              <h3>Garde Active &amp; Block Spark (<code>#5BA4FF</code>)</h3>
+              <p>Différenciation visuelle immédiate entre coup touché (ambre) et coup bloqué (bleu acier).</p>
+            </div>
+          </article>
+
+          <article class="shot-card" data-category="training">
+            <button class="shot-thumb-btn" type="button" data-src="assets/v1_1_evidence_05_training_framedata_xbox_overlay.png" data-title="Mode Entraînement — Frame Data &amp; Hitboxes" data-desc="Overlay Frame Data (F3) affichant Startup/Active/Recovery (4/3/7), avantage (+5f), Hitboxes/Hurtboxes (F4) et historique d'inputs Xbox.">
+              <img src="assets/v1_1_evidence_05_training_framedata_xbox_overlay.png" alt="Mode entraînement avec overlay Frame Data, hitboxes vertes et rouges et historique Xbox" width="1920" height="1080" loading="lazy">
+            </button>
+            <div class="shot-body">
+              <span class="shot-tag">Frame Data &amp; Cycles 60 Hz</span>
+              <h3>Mode Entraînement : Frame Data &amp; Hitboxes</h3>
+              <p>Lecture temps réel <code>S/A/R</code>, avantage en frames (<code>+5f</code>), hitboxes et historique d'inputs Xbox.</p>
+            </div>
+          </article>
+
+          <article class="shot-card" data-category="combat">
+            <button class="shot-thumb-btn" type="button" data-src="assets/v1_1_evidence_06_closeup_3d_fighters_pbr.png" data-title="Gros Plan 3D PBR Stylisé" data-desc="Inspection rapprochée des matériaux PBR 2K : acier brossé, tabard bleu/or et épée de Konradin face à Grashnak.">
+              <img src="assets/v1_1_evidence_06_closeup_3d_fighters_pbr.png" alt="Gros plan 3D PBR des deux combattants dans la Cour de Weldyn" width="1920" height="1080" loading="lazy">
+            </button>
+            <div class="shot-body">
+              <span class="shot-tag">Combat &amp; VFX</span>
+              <h3>Gros Plan 3D PBR Stylisé (ACES Filmic)</h3>
+              <p>Armures métalliques, fourrure de loup des neiges, cuir tanné et Rim Fresnel sur fond crépusculaire.</p>
+            </div>
+          </article>
+
+          <article class="shot-card" data-category="ui">
+            <button class="shot-thumb-btn" type="button" data-src="assets/v1_1_evidence_01_title_and_xbox_select.png" data-title="Sélection des Combattants &amp; Arène (Xbox)" data-desc="Écran de sélection J1/J2 natif Manette Xbox avec fiches archétypes, difficulté IA et raccourcis X/Y/B/A/LB/RB/LT/RT.">
+              <img src="assets/v1_1_evidence_01_title_and_xbox_select.png" alt="Écran de sélection des combattants et de l'arène optimisé manette Xbox" width="1920" height="1080" loading="lazy">
+            </button>
+            <div class="shot-body">
+              <span class="shot-tag">Menus &amp; Xbox First</span>
+              <h3>Sélection des Combattants &amp; Arène</h3>
+              <p>Navigation fluide à la manette Xbox, difficulté IA réglable et légende colorée des boutons.</p>
+            </div>
+          </article>
+
+          <article class="shot-card" data-category="ui">
+            <button class="shot-thumb-btn" type="button" data-src="assets/v1_1_evidence_07_controls_xbox_remap.png" data-title="Écran Remapping Xbox &amp; Clavier J1/J2" data-desc="Interface de remapping persistant (user://user_controls.json) pour Pad #1, Pad #2 et clavier configurable.">
+              <img src="assets/v1_1_evidence_07_controls_xbox_remap.png" alt="Écran de configuration des commandes manette Xbox et clavier J1/J2" width="1920" height="1080" loading="lazy">
+            </button>
+            <div class="shot-body">
+              <span class="shot-tag">Menus &amp; Xbox First</span>
+              <h3>Configuration Xbox &amp; Remap Clavier J1/J2</h3>
+              <p>Personnalisation complète manette + clavier avec réinitialisation instantanée.</p>
+            </div>
+          </article>
+
+          <article class="shot-card" data-category="combat">
+            <button class="shot-thumb-btn" type="button" data-src="assets/v1_1_evidence_08_demo_ai_attract_mode.png" data-title="Mode Démo (IA vs IA) &amp; Counter Hit" data-desc="Attract Mode autonome au lancement avec détection COUNTER HIT! et compteur de combo (2 HITS COMBO — 800 DÉGÂTS).">
+              <img src="assets/v1_1_evidence_08_demo_ai_attract_mode.png" alt="Mode démo IA contre IA affichant Counter Hit et 2 Hits Combo" width="1920" height="1080" loading="lazy">
+            </button>
+            <div class="shot-body">
+              <span class="shot-tag">Combat &amp; VFX</span>
+              <h3>Mode Démo (IA vs IA) &amp; <code>COUNTER HIT!</code></h3>
+              <p>Match de démonstration automatique à l'ouverture avec popups FGC et compteur de combo.</p>
+            </div>
+          </article>
+
+          <article class="shot-card" data-category="combat">
+            <button class="shot-thumb-btn" type="button" data-src="assets/v1_1_evidence_02_neutral_stance_arena.png" data-title="Neutral Stance &amp; HUD eSport" data-desc="Posture de garde initiale des deux combattants dans la Cour d'Honneur de Weldyn sous éclairage 3-points.">
+              <img src="assets/v1_1_evidence_02_neutral_stance_arena.png" alt="Posture neutre de début de round dans l'arène de Weldyn" width="1920" height="1080" loading="lazy">
+            </button>
+            <div class="shot-body">
+              <span class="shot-tag">Combat &amp; VFX</span>
+              <h3>Neutral Stance &amp; Lisibilité 3 Plans</h3>
+              <p>HUD compact à barres convergentes, timer central, blasons et jauges de Super <code>RT</code>.</p>
+            </div>
+          </article>
+
+          <article class="shot-card" data-category="training">
+            <button class="shot-thumb-btn" type="button" data-src="assets/v1_1_evidence_09_startup_active_recovery_sequence.png" data-title="Séquence Déterministe Startup → Active → Recovery" data-desc="Planche multi-frames 60 Hz de Sir Konradin (5H) vérifiant armement, frame d'impact avec Hit Spark et retour en garde.">
+              <img src="assets/v1_1_evidence_09_startup_active_recovery_sequence.png" alt="Planche séquentielle Startup Active Recovery à 60 Hz" width="1920" height="1080" loading="lazy">
+            </button>
+            <div class="shot-body">
+              <span class="shot-tag">Frame Data &amp; Cycles 60 Hz</span>
+              <h3>Séquence <code>Startup → Active → Recovery</code></h3>
+              <p>Validation frame par frame de l'animation <code>5H</code> avec ancrage strict des appuis au sol.</p>
+            </div>
+          </article>
+
+          <article class="shot-card" data-category="training">
+            <button class="shot-thumb-btn" type="button" data-src="assets/v1_1_evidence_10_locomotion_walk_cycle.png" data-title="Cycle de Locomotion 60 Hz (0 Foot-Sliding)" data-desc="Validation du déplacement avant (WALK_FWD) et du recul en garde (WALK_BACK) synchronisé avec le pas réel.">
+              <img src="assets/v1_1_evidence_10_locomotion_walk_cycle.png" alt="Planche de locomotion avant et arrière à 60 Hz sans glissement des pieds" width="1920" height="1080" loading="lazy">
+            </button>
+            <div class="shot-body">
+              <span class="shot-tag">Frame Data &amp; Cycles 60 Hz</span>
+              <h3>Cycle de Locomotion 60&nbsp;Hz (0 Foot-Sliding)</h3>
+              <p>Marche avant et recul en garde synchronisés sur la vitesse physique du moteur de combat.</p>
+            </div>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== CHANGELOG & DÉMARRAGE ==================== -->
+    <section id="changelog" class="section section-alt">
+      <div class="container">
+        <div class="section-head">
+          <span class="section-kicker">Traçabilité Release &amp; Prise en Main Locale</span>
+          <h2>Changelog v1.1 (Stage #1 → Stage #4) &amp; Lancement</h2>
+          <p>
+            Chronologie vérifiable de la Vertical Slice 3D jusqu'à l'homologation finale en <code>v1.1 (Époque 1 • Stage #4)</code>,
+            et scripts fournis à la racine du dépôt pour lancer le jeu ou auditer le studio.
+          </p>
+        </div>
+
+        <div class="split-grid">
+          <div class="panel">
+            <h3>Journal d'Homologation — Wesnoth Fighters = v1.1</h3>
+            <div class="timeline">
+              <div class="timeline-item">
+                <strong>Stage #1 — Fondations 3D, Combat 60 Hz &amp; Audio FGC</strong>
+                <p>Intégration des 2 combattants CC0 riggués (<code>SkeletonProfileHumanoid</code>), de l'arène <em>Cour Royale de Weldyn</em>, du moteur FGC déterministe 60&nbsp;Hz, du pack audio (11 SFX + BGM) et du HUD Xbox First.</p>
+              </div>
+              <div class="timeline-item">
+                <strong>Stage #2 — Calibration PBR &amp; Lisibilité Combat</strong>
+                <p>Recalibration Diffuse BaseColor, étagement cuirasse/tabard du blason royal, diffusion laplacienne des poids de skinning, séparation visuelle Hit Spark / Block Spark (<code>#5BA4FF</code>) et planches QA multi-frames.</p>
+              </div>
+              <div class="timeline-item">
+                <strong>Stage #3 — Cinématique Chevilles IK &amp; Cache Godot</strong>
+                <p>Suppression de la torsion IK de cheville sous Blender 5.2.2, lissage des bordures textiles, raffinement de la hache-couperet asymétrique et synchronisation stricte des caches Vulkan.</p>
+              </div>
+              <div class="timeline-item">
+                <strong>Stage #4 — Homologation Finale v1.1 (PASS — 12.0 / 20)</strong>
+                <p>Polissage final des bannières royales, fourrure de loup des neiges, transition bottes/grèves et flashs d'impact linéaires. <strong>5 / 5 domaines QA PASS</strong> (Technique <code>20.0/20</code>, Gameplay <code>14.0/20</code>, Animation <code>12.5/20</code>, Audio/UX <code>12.5/20</code>, Visuel <code>12.0/20</code>).</p>
+              </div>
+            </div>
+          </div>
+
+          <div class="panel">
+            <h3>Lancement Rapide (Windows • Godot 4.7.2)</h3>
+            <ul class="launcher-list">
+              <li>
+                <code>JOUER_WESNOTH_FIGHTERS.bat</code>
+                <p>Lance directement <strong>Wesnoth Fighters v1.1</strong> en 1920×1080 sous Godot Engine 4.7.2 Forward+.</p>
+              </li>
+              <li>
+                <code>LANCER_COCKPIT.bat</code>
+                <p>Ouvre le Cockpit Exécutif &amp; Organigramme BI local (<code>http://127.0.0.1:8090/</code>) piloté par SQLite et hooks.</p>
+              </li>
+              <li>
+                <code>VERIFIER_STUDIO.bat</code>
+                <p>Exécute la suite de certification de <strong>Wesnoth Fighters Studio (Studio = v2.1.2)</strong> : 28 agents, 15 skills, 4 hooks et 16 outils MCP.</p>
+              </li>
+              <li>
+                <code>check_quota.bat</code>
+                <p>Sentinelle déterministe de surveillance des quotas Gemini (<code>check_quota.bat --once</code> pour contrôle ponctuel).</p>
+              </li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="links-grid" aria-label="Liens GitHub officiels du projet">
+          <a class="link-card" href="https://github.com/SalokineTerata/wesnoth-fighters" target="_blank" rel="noopener noreferrer">
+            <strong>Dépôt GitHub (main)</strong>
+            <span>Code source complet Godot 4, pipeline Blender Python et documentation.</span>
+          </a>
+          <a class="link-card" href="https://github.com/SalokineTerata/wesnoth-fighters/issues" target="_blank" rel="noopener noreferrer">
+            <strong>Issues &amp; Retours Bugs</strong>
+            <span>Signaler un bug gameplay, visuel ou d'ergonomie (hors failles de sécurité).</span>
+          </a>
+          <a class="link-card" href="https://github.com/SalokineTerata/wesnoth-fighters/pulls" target="_blank" rel="noopener noreferrer">
+            <strong>Pull Requests</strong>
+            <span>Contribuer au code libre ou aux améliorations du projet.</span>
+          </a>
+          <a class="link-card" href="https://github.com/SalokineTerata/wesnoth-fighters/blob/main/LICENSE" target="_blank" rel="noopener noreferrer">
+            <strong>Licence (GPL-2.0-or-later)</strong>
+            <span>Texte officiel GNU General Public License Version 2, aligné sur Wesnoth.</span>
+          </a>
+          <a class="link-card" href="https://github.com/SalokineTerata/wesnoth-fighters/blob/main/CREDITS.md" target="_blank" rel="noopener noreferrer">
+            <strong>Crédits &amp; Attributions</strong>
+            <span>The Battle for Wesnoth, MakeHuman, KayKit, Poly Haven, AmbientCG, Godot &amp; Blender.</span>
+          </a>
+          <a class="link-card" href="https://github.com/SalokineTerata/wesnoth-fighters/security/advisories/new" target="_blank" rel="noopener noreferrer">
+            <strong>Divulgation Sécurité Privée</strong>
+            <span>Canal confidentiel exclusif pour tout signalement de vulnérabilité.</span>
+          </a>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-row">
+      <div>
+        <strong>Wesnoth Fighters = v1.1 (Époque 1 • Stage #4)</strong> — Produit par
+        <strong>Wesnoth Fighters Studio (Studio = v2.1.2)</strong> • Dérivé libre de <em>The Battle for Wesnoth</em> (<code>GPL-2.0-or-later</code>).
+      </div>
+      <div class="footer-links">
+        <a href="https://github.com/SalokineTerata/wesnoth-fighters" target="_blank" rel="noopener noreferrer">GitHub</a>
+        <a href="https://github.com/SalokineTerata/wesnoth-fighters/blob/main/LICENSE" target="_blank" rel="noopener noreferrer">Licence</a>
+        <a href="https://github.com/SalokineTerata/wesnoth-fighters/blob/main/CREDITS.md" target="_blank" rel="noopener noreferrer">Crédits</a>
+        <a href="https://github.com/SalokineTerata/wesnoth-fighters/security/advisories/new" target="_blank" rel="noopener noreferrer">Sécurité</a>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Lightbox accessible 100 % locale sans dépendance externe -->
+  <div id="lightbox" class="lightbox" role="dialog" aria-modal="true" aria-labelledby="lightbox-title" hidden>
+    <div class="lightbox-dialog">
+      <div class="lightbox-top">
+        <span id="lightbox-title" class="lightbox-title"></span>
+        <button id="lightbox-close" class="lightbox-close" type="button" aria-label="Fermer l'aperçu">Fermer [Échap]</button>
+      </div>
+      <img id="lightbox-img" class="lightbox-img" src="" alt="">
+      <div id="lightbox-caption" class="lightbox-caption"></div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      "use strict";
+
+      var filterButtons = document.querySelectorAll(".filter-btn");
+      var cards = document.querySelectorAll(".shot-card");
+
+      filterButtons.forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          var filter = btn.getAttribute("data-filter");
+          filterButtons.forEach(function (b) {
+            b.setAttribute("aria-pressed", b === btn ? "true" : "false");
+          });
+          cards.forEach(function (card) {
+            var cat = card.getAttribute("data-category");
+            card.hidden = filter !== "all" && cat !== filter;
+          });
+        });
+      });
+
+      var lightbox = document.getElementById("lightbox");
+      var lbImg = document.getElementById("lightbox-img");
+      var lbTitle = document.getElementById("lightbox-title");
+      var lbCaption = document.getElementById("lightbox-caption");
+      var lbClose = document.getElementById("lightbox-close");
+      var lastFocused = null;
+
+      function closeLightbox() {
+        lightbox.hidden = true;
+        lbImg.setAttribute("src", "");
+        lbImg.setAttribute("alt", "");
+        if (lastFocused && typeof lastFocused.focus === "function") {
+          lastFocused.focus();
+        }
+      }
+
+      document.querySelectorAll(".shot-thumb-btn").forEach(function (trigger) {
+        trigger.addEventListener("click", function () {
+          lastFocused = trigger;
+          var src = trigger.getAttribute("data-src") || "";
+          var title = trigger.getAttribute("data-title") || "";
+          var desc = trigger.getAttribute("data-desc") || "";
+          var innerImg = trigger.querySelector("img");
+          var alt = innerImg ? (innerImg.getAttribute("alt") || title) : title;
+
+          lbImg.setAttribute("src", src);
+          lbImg.setAttribute("alt", alt);
+          lbTitle.textContent = title;
+          lbCaption.textContent = desc;
+          lightbox.hidden = false;
+          lbClose.focus();
+        });
+      });
+
+      lbClose.addEventListener("click", closeLightbox);
+      lightbox.addEventListener("click", function (ev) {
+        if (ev.target === lightbox) {
+          closeLightbox();
+        }
+      });
+      document.addEventListener("keydown", function (ev) {
+        if (!lightbox.hidden && ev.key === "Escape") {
+          closeLightbox();
+        }
+      });
+    })();
+  </script>
+</body>
+</html>
