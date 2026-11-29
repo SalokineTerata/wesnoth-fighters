@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Wesnoth Fighters Studio v2.0 — Cockpit Exécutif & Cartographie Agentique</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- HEADER EXÉCUTIF -->
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-logo">WF2</div>
+        <div>
+          <h1>Wesnoth Fighters <span class="accent">Studio v2.0</span></h1>
+          <p class="subtitle">Cartographie Agentique Live • Dual-Track Delivery &amp; DRA • QA Red Team Zéro Complaisance</p>
+        </div>
+      </div>
+      <div class="topbar-badges" id="topbar-badges"></div>
+      <div class="topbar-actions">
+        <button id="btn-refresh" class="btn-primary">⟳ Rafraîchir Live</button>
+      </div>
+    </header>
+
+    <!-- BANDEAU KPI -->
+    <section class="kpi-strip" id="kpi-strip"></section>
+
+    <!-- NAVIGATION ONGLETS -->
+    <nav class="tabs" id="main-tabs">
+      <button class="tab active" id="tab-org" data-tab="org">🗺️ Organigramme Agentique (28)</button>
+      <button class="tab" id="tab-flows" data-tab="flows">🔄 Flux Delivery vs DRA</button>
+      <button class="tab" id="tab-qa" data-tab="qa">🛡️ Tribunal QA Adversarial</button>
+      <button class="tab" id="tab-veille" data-tab="veille">🧭 Veille SOTA, ADR &amp; Assets 3D</button>
+      <button class="tab" id="tab-qcd" data-tab="qcd">📊 Télémétrie QCD &amp; FinOps</button>
+      <button class="tab" id="tab-governance" data-tab="governance">🧩 PAG, Rules, Skills, MCP &amp; Hooks</button>
+    </nav>
+
+    <!-- CONTENU PRINCIPAL -->
+    <main class="main-content">
+      <!-- ONGLET 1 : ORGANIGRAMME INTERACTIF -->
+      <section class="tab-panel active" id="panel-org">
+        <div class="org-toolbar">
+          <input type="search" id="agent-search" placeholder="🔍 Filtrer un agent, métier, skill ou outil MCP..." />
+          <div class="filter-pills" id="model-filters">
+            <button class="pill active" data-model="all">Tous modèles</button>
+            <button class="pill" data-model="carbon">★ CARBON (DRA) (1)</button>
+            <button class="pill" data-model="pro">★ NEON (Pro) (7)</button>
+            <button class="pill" data-model="flash">⚡ HYDROGEN (Exécution) (20)</button>
+          </div>
+        </div>
+
+        <!-- CARTE ARCHITECTURALE SVG INTERACTIVE -->
+        <div class="card architecture-map-card" id="arch-map-section">
+          <div class="card-header">
+            <h2>Architecture Visuelle des Flux &amp; Séparation des Pouvoirs <a class="anchor-link" href="#arch-map-section" title="Ancre directe">#</a></h2>
+            <span class="hint">Cliquez sur un pôle pour filtrer, ou sur n'importe quel agent ci-dessous pour ouvrir son inspecteur complet.</span>
+          </div>
+          <div id="arch-svg-container" class="svg-wrapper"></div>
+        </div>
+
+        <!-- GRILLE DES 6 PÔLES + INSPECTEUR -->
+        <div class="org-layout" id="org-directory-section">
+          <div class="poles-grid" id="poles-grid"></div>
+          <aside class="inspector-drawer" id="agent-inspector">
+            <div class="inspector-empty">
+              <div class="empty-icon">🧭</div>
+              <h3>Inspecteur d'Agent</h3>
+              <p>Cliquez sur n'importe quelle carte d'agent pour explorer ses <strong>Rules</strong>, <strong>Skills</strong>, <strong>Outils MCP</strong>, <strong>Hooks actifs</strong>, son modèle Gemini et ses interdictions.</p>
+            </div>
+          </aside>
+        </div>
+      </section>
+
+      <!-- ONGLET 2 : FLUX DELIVERY VS DRA -->
+      <section class="tab-panel" id="panel-flows">
+        <div class="two-col">
+          <div class="card" id="flow-operational-section">
+            <div class="card-header">
+              <h2>🚀 Fast-Track : Coordination Opérationnelle (Delivery Produit) <a class="anchor-link" href="#flow-operational-section" title="Ancre directe">#</a></h2>
+              <span class="badge blue">studio-ops-coordinator</span>
+            </div>
+            <p class="muted">Produit les builds candidats de <em>Wesnoth Fighters</em>. En cas de Veto QA Artistique/Animation, rebouclage automatique par la Phase 1 (Veille SOTA).</p>
+            <div id="flow-operational" class="flow-timeline"></div>
+          </div>
+          <div class="card" id="flow-dra-section">
+            <div class="card-header">
+              <h2>🧬 Slow-Track : Processus DRA (Amélioration Continue Org) <a class="anchor-link" href="#flow-dra-section" title="Ancre directe">#</a></h2>
+              <span class="badge purple">studio-dra-architect</span>
+            </div>
+            <p class="muted">Organe strictement distinct du Delivery. Fait évoluer <code>.agents/</code> dans <code>org_staging/</code>, certifie par tests offline et promeut à froid avec snapshot ZIP.</p>
+            <div id="flow-dra" class="flow-timeline"></div>
+            <h3 class="section-sub" id="dra-evolutions">Propositions d'Évolution DRA enregistrées <a class="anchor-link" href="#dra-evolutions" title="Ancre directe">#</a></h3>
+            <div id="dra-evolutions-list"></div>
+            <h3 class="section-sub" id="org-history">Historique des Versions Organisationnelles <a class="anchor-link" href="#org-history" title="Ancre directe">#</a></h3>
+            <div id="org-history-list"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ONGLET 3 : TRIBUNAL QA ADVERSARIAL -->
+      <section class="tab-panel" id="panel-qa">
+        <div class="card" id="qa-tribunal-section">
+          <div class="card-header">
+            <h2>🛡️ Tribunal QA Adversarial — Loi du Facteur Limitant &amp; Suivi Multi-Stages <a class="anchor-link" href="#qa-tribunal-section" title="Ancre directe">#</a></h2>
+            <div class="filter-pills" id="qa-stage-filters"></div>
+          </div>
+          <p class="muted">
+            <strong>Règle Inviolable (Invariant 6) :</strong> La QA Technique (<code>qa-tech-perf-engine</code>) est un filtre binaire <strong>20/20 ou KO direct</strong> qui ne se moyenne jamais avec le reste.
+            La Note Qualité Globale vaut strictement <code>min(critères)</code> des domaines artistiques/animation/gameplay/UX, avec capture image réelle vérifiée sur disque.
+          </p>
+          <div id="qa-verdict-banner" class="verdict-banner"></div>
+          <h3 class="section-sub" id="qa-evolution-matrix-section">📈 Matrice Comparative d'Évolution QA par Stage Candidat <a class="anchor-link" href="#qa-evolution-matrix-section" title="Ancre directe">#</a></h3>
+          <div id="qa-stage-evolution" style="margin-bottom:18px;"></div>
+          <h3 class="section-sub" id="qa-reviews-detail-section">📋 Détail des Recettes QA du Stage Sélectionné <a class="anchor-link" href="#qa-reviews-detail-section" title="Ancre directe">#</a></h3>
+          <div id="qa-reviews-table"></div>
+        </div>
+      </section>
+
+      <!-- ONGLET 4 : VEILLE SOTA, ADR & ASSETS 3D -->
+      <section class="tab-panel" id="panel-veille">
+        <div class="card" id="adr-section">
+          <div class="card-header">
+            <h2>🧭 Architecture Decision Records (ADR) — Autorité Technologique Pôle Veille <a class="anchor-link" href="#adr-section" title="Ancre directe">#</a></h2>
+            <span class="badge amber">First-Principles + search_web</span>
+          </div>
+          <div id="adr-list"></div>
+        </div>
+        <div class="card" id="assets-section">
+          <div class="card-header">
+            <h2>🎨 Registre des Assets 3D, Animations Mixamo/Mocap &amp; Audio <a class="anchor-link" href="#assets-section" title="Ancre directe">#</a></h2>
+            <span class="badge green">Traçabilité Licences SecOps + Audit Forensique</span>
+          </div>
+          <div id="assets-table"></div>
+        </div>
+      </section>
+
+      <!-- ONGLET 5 : TÉLÉMÉTRIE QCD & FINOPS -->
+      <section class="tab-panel" id="panel-qcd">
+        <div class="card" id="qcd-versions-evolution-section">
+          <div class="card-header">
+            <h2>📈 Évolution Qualité / Coût / Délais des 10 Dernières Versions (Cycle Produit <code>v[Époque].[Cycle]</code>) <a class="anchor-link" href="#qcd-versions-evolution-section" title="Ancre directe">#</a></h2>
+            <span class="badge blue">Réactualisé à chaque changement de phase • Horodatage Fin − Début</span>
+          </div>
+          <p class="muted">
+            Suivi longitudinal au niveau <strong>Version produit</strong> (sans confondre avec les Build Stages internes). La version en cours est affichée et réactualisée en continu à chaque changement de phase. Le temps total correspond strictement à la différence d'horodatage <code>Fin (ou Actuel) − Début</code> (pauses et extinctions PC incluses).
+          </p>
+
+          <h3 class="section-sub" id="qcd-evo-quality-section">🎯 1. Tableau d'Évolution de la Note de Qualité (10 dernières versions) <a class="anchor-link" href="#qcd-evo-quality-section" title="Ancre directe">#</a></h3>
+          <div id="qcd-evo-quality-table" style="margin-bottom:18px;"></div>
+
+          <h3 class="section-sub" id="qcd-evo-tokens-section">💰 2. Tableau d'Évolution du Coût en Tokens (10 dernières versions) <a class="anchor-link" href="#qcd-evo-tokens-section" title="Ancre directe">#</a></h3>
+          <div id="qcd-evo-tokens-table" style="margin-bottom:18px;"></div>
+
+          <h3 class="section-sub" id="qcd-evo-duration-section">⏱️ 3. Tableau d'Évolution du Temps Total de Sortie de Version (Horodatage Fin − Début, 10 dernières versions) <a class="anchor-link" href="#qcd-evo-duration-section" title="Ancre directe">#</a></h3>
+          <div id="qcd-evo-duration-table"></div>
+        </div>
+
+        <div class="two-col">
+          <div class="card" id="qcd-tools-section">
+            <div class="card-header">
+              <h2>📡 Appels d'Outils Capturés par Hook PostToolUse <a class="anchor-link" href="#qcd-tools-section" title="Ancre directe">#</a></h2>
+              <span class="badge indigo">0 Token IA — SQLite Live</span>
+            </div>
+            <div id="chart-tools"></div>
+          </div>
+          <div class="card" id="qcd-models-section">
+            <div class="card-header">
+              <h2>💎 Allocation Modèles Gemini (FinOps) <a class="anchor-link" href="#qcd-models-section" title="Ancre directe">#</a></h2>
+              <span class="badge cyan">100 % Gemini • 0 Modèle Dégradé</span>
+            </div>
+            <div id="chart-models"></div>
+          </div>
+        </div>
+        <div class="card" id="qcd-audits-section">
+          <div class="card-header">
+            <h2>📋 Audits QCD Officiels &amp; Flux d'Événements Récents <a class="anchor-link" href="#qcd-audits-section" title="Ancre directe">#</a></h2>
+          </div>
+          <div id="qcd-audits-table"></div>
+          <h3 class="section-sub" id="qcd-telemetry-recent">Journal Télémétrie Live (25 derniers appels Hooks) <a class="anchor-link" href="#qcd-telemetry-recent" title="Ancre directe">#</a></h3>
+          <div id="telemetry-recent-table"></div>
+        </div>
+      </section>
+
+      <!-- ONGLET 6 : PAG, RULES, SKILLS, MCP & HOOKS -->
+      <section class="tab-panel" id="panel-governance">
+        <div class="card" id="pag-section">
+          <div class="card-header">
+            <h2>📋 Plan d'Action Global (PAG) — Source SQLite Unique <a class="anchor-link" href="#pag-section" title="Ancre directe">#</a></h2>
+            <div class="filter-pills" id="pag-filters">
+              <button class="pill active" data-status="ALL">Toutes</button>
+              <button class="pill" data-status="TODO">TODO</button>
+              <button class="pill" data-status="IN_PROGRESS">En cours</button>
+              <button class="pill" data-status="DONE">Livrées</button>
+            </div>
+          </div>
+          <div id="pag-table"></div>
+        </div>
+
+        <div class="two-col">
+          <div class="card" id="rules-hooks-section">
+            <div class="card-header">
+              <h2>📜 Rules Hiérarchiques (Budget Antigravity &lt; 24 KB) <a class="anchor-link" href="#rules-hooks-section" title="Ancre directe">#</a></h2>
+            </div>
+            <div id="rules-list"></div>
+
+            <h3 class="section-sub" id="hooks-section">🪝 Hooks Déterministes (.agents/hooks.json) <a class="anchor-link" href="#hooks-section" title="Ancre directe">#</a></h3>
+            <div id="hooks-list"></div>
+          </div>
+          <div class="card" id="mcp-section">
+            <div class="card-header">
+              <h2>🔌 Plugin &amp; 16 Outils MCP (wesnoth-studio-v2-mcp) <a class="anchor-link" href="#mcp-section" title="Ancre directe">#</a></h2>
+            </div>
+            <div id="mcp-list"></div>
+          </div>
+        </div>
+
+        <div class="card" id="skills-section">
+          <div class="card-header">
+            <h2 id="skills-catalog-title">📚 Catalogue des 15 Skills Métier SOTA 2026 <a class="anchor-link" href="#skills-section" title="Ancre directe">#</a></h2>
+          </div>
+          <div id="skills-grid" class="skills-grid"></div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="footer">
+      <span id="footer-meta">Chargement...</span>
+      <span>Dépôt officiel : <code>https://github.com/SalokineTerata/wesnoth-fighters</code> (branche <code>main</code>)</span>
+    </footer>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>

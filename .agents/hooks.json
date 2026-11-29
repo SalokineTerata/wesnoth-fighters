@@ -1,0 +1,57 @@
+{
+  "studio-v2-session-context": {
+    "enabled": true,
+    "SessionStart": [
+      {
+        "type": "command",
+        "command": "python -X utf8 ./hooks/session_start_context.py",
+        "timeout": 10
+      }
+    ]
+  },
+  "studio-v2-code-art-and-secret-guard": {
+    "enabled": true,
+    "PreToolUse": [
+      {
+        "matcher": "write_file|edit_file",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python -X utf8 ./hooks/guard_code_and_art_integrity.py",
+            "timeout": 10
+          }
+        ]
+      }
+    ]
+  },
+  "studio-v2-command-safety-and-pdg-gate": {
+    "enabled": true,
+    "PreToolUse": [
+      {
+        "matcher": "run_command",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python -X utf8 ./hooks/guard_command_safety.py",
+            "timeout": 10
+          }
+        ]
+      }
+    ]
+  },
+  "studio-v2-qcd-telemetry-recorder": {
+    "enabled": true,
+    "PostToolUse": [
+      {
+        "matcher": "*",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python -X utf8 ./hooks/telemetry_post_tool.py",
+            "timeout": 10
+          }
+        ]
+      }
+    ]
+  }
+}

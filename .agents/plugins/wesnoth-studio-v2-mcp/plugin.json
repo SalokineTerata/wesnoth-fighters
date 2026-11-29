@@ -1,0 +1,15 @@
+{
+  "name": "wesnoth-studio-v2-mcp",
+  "displayName": "Wesnoth Fighters Studio v2.0 MCP",
+  "version": "2.0.0",
+  "description": "Serveur MCP déterministe du Studio Wesnoth Fighters v2.0 : PAG SQLite, ADR Veille SOTA, Registre & Audit Forensique d'Assets 3D, QA Adversariale (Facteur Limitant verrouillé serveur), Télémétrie QCD/FinOps, DRA et Cockpit Live.",
+  "author": {
+    "name": "Wesnoth Fighters Studio v2.0"
+  },
+  "repository": "https://github.com/SalokineTerata/wesnoth-fighters",
+  "suggestedPrompts": [
+    "Consulte l'état du studio et les tâches ouvertes du cycle courant via MCP",
+    "Exécute un audit forensique des assets 3D enregistrés et affiche le verdict QA",
+    "Génère le bilan QCD/FinOps du cycle et rafraîchis le Cockpit Exécutif"
+  ]
+}

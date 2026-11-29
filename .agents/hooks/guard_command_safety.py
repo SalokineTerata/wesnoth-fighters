@@ -1,0 +1,117 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+"""
+Hook PreToolUse (run_command) — Sécurité système fail-closed (0 faux positif) :
+1. Échoue fermé (deny) sur stdin vide ou JSON invalide/non-objet.
+2. Bloque tout secret/token exposé en ligne de commande (ghp_, github_pat_, gh[ousr]_, AIza, sk-, hf_, AKIA, user:pass@, PEM).
+3. Exige -b / --background uniquement si l'exécutable blender est réellement invoqué.
+4. Protège contre tout git push forcé vers main (--force, -f, -uf, +main, +refs/heads/main) -> force_ask.
+5. Protège contre les suppressions récursives destructrices sans accord PDG (rm -rf / rm -fr / Remove-Item -Recurse / rd /s) -> force_ask.
+6. Exige validation PDG (force_ask) pour les installations de nouveaux logiciels (winget/choco/scoop/msiexec).
+"""
+
+import json
+import re
+import sys
+
+SECRET_PATTERNS = [
+    (r"ghp_[A-Za-z0-9]{20,}", "Token GitHub Classic (ghp_) détecté dans la commande"),
+    (r"github_pat_[A-Za-z0-9_]{20,}", "Token GitHub Fine-Grained (github_pat_) détecté dans la commande"),
+    (r"gh[ousr]_[A-Za-z0-9]{20,}", "Token GitHub (gh[ousr]_) détecté dans la commande"),
+    (r"AIza[0-9A-Za-z\-_]{30,}", "Clé API Google (AIza) détectée dans la commande"),
+    (r"sk-(?:proj-)?[A-Za-z0-9\-_]{20,}", "Clé API Secrète (sk-) détectée dans la commande"),
+    (r"hf_[A-Za-z0-9]{20,}", "Token Hugging Face (hf_) détecté dans la commande"),
+    (r"AKIA[0-9A-Z]{16}", "Clé AWS Access Key (AKIA) détectée dans la commande"),
+    (r"https?://[^\s/:@]+:[^\s/@]+@", "URL avec identifiants/token intégrés (https://user:pass@) détectée dans la commande"),
+    (r"-----BEGIN (RSA |EC |OPENSSH |DSA )?PRIVATE KEY-----", "Clé privée cryptographique détectée dans la commande"),
+]
+
+
+def respond(decision, reason):
+    payload = json.dumps({"decision": decision, "reason": reason}, ensure_ascii=True)
+    sys.stdout.buffer.write(payload.encode("utf-8"))
+    sys.stdout.buffer.flush()
+    sys.exit(0)
+
+
+def main():
+    raw = sys.stdin.read()
+    if not raw.strip():
+        respond("deny", "[HOOK PRETOOLUSE FAIL-CLOSED] Payload stdin vide — commande bloquée par sécurité.")
+    try:
+        payload = json.loads(raw)
+    except Exception as exc:
+        respond("deny", f"[HOOK PRETOOLUSE FAIL-CLOSED] Payload JSON invalide ({exc}) — commande bloquée par sécurité.")
+    if not isinstance(payload, dict):
+        respond("deny", "[HOOK PRETOOLUSE FAIL-CLOSED] Payload JSON non-objet — commande bloquée par sécurité.")
+
+    tc = payload.get("toolCall", {}) or {}
+    args = tc.get("args", {}) or {}
+    cmd = str(args.get("CommandLine", args.get("command", "")))
+
+    # 1. Anti-Secret Leak Gate en ligne de commande (Invariant 7)
+    for pat, label in SECRET_PATTERNS:
+        if re.search(pat, cmd):
+            respond(
+                "deny",
+                f"[HOOK SECOPS — INVARIANT 7] Commande bloquée : {label}. "
+                "Ne jamais exposer de secret/token en clair dans une commande shell ou git."
+            )
+
+    # 2. Blender headless uniquement si réellement exécuté comme commande (pas dans un chemin/commentaire python)
+    blender_exec_match = re.search(
+        r'(?:^|[;&|\n]\s*)(?:&\s*)?["\']?(?:[A-Za-z]:\\[^"\']*\\)?blender(?:\.exe)?["\']?(?:\s|$)',
+        cmd,
+        flags=re.IGNORECASE,
+    )
+    if blender_exec_match:
+        if not re.search(r'(?:\s|^)(?:-b|--background)(?:\s|$)', cmd):
+            respond(
+                "deny",
+                "[HOOK GPU GUARD] Exécution de Blender sans mode headless bloquée : "
+                "ajoutez impérativement -b ou --background pour protéger la RTX 2060."
+            )
+
+    # 3. Protection anti-force-push sur main (couvre --force, -f, flags groupés -uf, refspec +main / +refs/heads/main)
+    if re.search(r'\bgit\s+(?:-[^\s]+\s+)*push\b', cmd, flags=re.IGNORECASE):
+        has_force_flag = re.search(r'(?:--force(?:-[a-z-]+)?\b|(?<!-)-[a-zA-Z]*f[a-zA-Z]*\b)', cmd, flags=re.IGNORECASE)
+        targets_main = re.search(r'(?<![A-Za-z0-9_/-])(?:refs/heads/)?main(?![A-Za-z0-9_/-])', cmd, flags=re.IGNORECASE)
+        has_plus_main = re.search(
+            r'(?:^|[\s"\':])\+(?:[^\s:]*:)?(?:refs/heads/)?main(?![A-Za-z0-9_/-])',
+            cmd,
+            flags=re.IGNORECASE,
+        )
+        if (has_force_flag and targets_main) or has_plus_main:
+            respond(
+                "force_ask",
+                "[HOOK GIT SHIELD] Push forcé sur la branche 'main' détecté — approbation explicite du PDG requise."
+            )
+
+    # 4. Protection suppressions récursives destructrices (Invariant 12 : rm -rf, rm -fr, Remove-Item -Recurse, rd /s)
+    if re.search(
+        r'\brm\s+-[a-zA-Z]*(?:r[a-zA-Z]*f|f[a-zA-Z]*r)[a-zA-Z]*\b'
+        r'|\brm\s+(?:-[a-zA-Z]+\s+)*-[a-zA-Z]*r[a-zA-Z]*\b'
+        r'|\bRemove-Item\b[^\n]*-Recurse\b'
+        r'|\brd\s+/s\b'
+        r'|\brmdir\s+/s\b',
+        cmd,
+        flags=re.IGNORECASE,
+    ):
+        respond(
+            "force_ask",
+            "[HOOK SAFETY — INVARIANT 12] Suppression récursive détectée — accord explicite du PDG obligatoire."
+        )
+
+    # 5. PDG Approval Gate sur installation de nouveaux logiciels système (Invariant 7)
+    if re.search(r'\b(winget\s+install|choco\s+install|scoop\s+install|msiexec\s+/i)\b', cmd, flags=re.IGNORECASE):
+        respond(
+            "force_ask",
+            "[HOOK INFRA — INVARIANT 7 PDG_APPROVAL_REQUIRED] Installation d'un logiciel système détectée : "
+            "validation souveraine du PDG requise avant exécution par ops-infra-provisioning."
+        )
+
+    respond("allow", "Commande autorisée.")
+
+
+if __name__ == "__main__":
+    main()

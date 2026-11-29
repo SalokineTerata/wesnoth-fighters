@@ -1,0 +1,142 @@
+{
+  "id": "grunt_northerner",
+  "version": "v1.1",
+  "input_standard": "Xbox Controller First (mapping clavier configurable en option)",
+  "display_name": "Grashnak Brise-Crâne",
+  "title": "Guerrier Orque des Tribus du Nord",
+  "wesnoth_unit": "Orcish Grunt",
+  "faction": "Tribus Orques du Nord (Northerners)",
+  "alignment": "Chaotic",
+  "origin": "Clans de Tirigaz / Barag Gór",
+  "archetype": "Heavy Brawler / Power",
+  "visual_spec": {
+    "height_meters": 1.88,
+    "height_upright_meters": 2.02,
+    "posture": "Massive et voûtée vers l'avant, centre de gravité bas et menaçant",
+    "palette": {
+      "skin_olive": "#4B5937",
+      "black_iron": "#2B2D30",
+      "snow_wolf_fur": "#C8C6BE",
+      "clan_ochre": "#8C2D19",
+      "heavy_leather": "#3D2B1F"
+    },
+    "skin_and_marks": "Peau vert-olive balafrée, peintures claniques noir-suie et ocre rouge, crocs inférieurs asymétriques",
+    "armor_details": [
+      "Spallières massives en fer noir clouté",
+      "Col et épaules garnis de fourrure épaisse de loup des neiges",
+      "Pagne de cuir lourd avec lanières, chaînes et trophées d'os (jambes visibles)",
+      "Brassards cloutés en fer noir et protège-tibias rudimentaires"
+    ],
+    "weapon": "Hache-couperet orque massive à large lame crantée en fer brut martelé"
+  },
+  "xbox_controls_reference": {
+    "X": "Coup Rapide (Light)",
+    "Y": "Coup Médian (Medium)",
+    "B": "Coup Lourd (Heavy)",
+    "A": "Coup Spécial / Compétence Martiale (Special)",
+    "LB": "Choppe / Déchoppe (ou X + A)",
+    "RB": "Ruée / Parade / Garde Macro",
+    "LT": "Provocation / Posture (Taunt)",
+    "RT": "Super Art (ou ↓ ↘ → ↓ ↘ → + RT)"
+  },
+  "moves": [
+    {
+      "xbox_input": "Stick/D-Pad Neutre + X",
+      "engine_notation": "5L",
+      "name": "Coup de Poing Ferré",
+      "type": "light_standing"
+    },
+    {
+      "xbox_input": "↓ + X",
+      "engine_notation": "2L",
+      "name": "Balayage de Botte Cloutée",
+      "type": "light_crouching_low"
+    },
+    {
+      "xbox_input": "Stick/D-Pad Neutre + Y",
+      "engine_notation": "5M",
+      "name": "Revers du Couperet",
+      "type": "medium_standing"
+    },
+    {
+      "xbox_input": "↓ + Y",
+      "engine_notation": "2M",
+      "name": "Taille Rasante de Barag Gór",
+      "type": "medium_crouching_low"
+    },
+    {
+      "xbox_input": "Stick/D-Pad Neutre + B",
+      "engine_notation": "5H",
+      "name": "Brise-Bouclier",
+      "type": "heavy_standing"
+    },
+    {
+      "xbox_input": "↓ + B",
+      "engine_notation": "2H",
+      "name": "Uppercut d'Enclume",
+      "type": "heavy_crouching_antiair"
+    },
+    {
+      "xbox_input": "Saut + X",
+      "engine_notation": "j.L",
+      "name": "Coup de Coude d'Assaut",
+      "type": "air_light"
+    },
+    {
+      "xbox_input": "Saut + Y",
+      "engine_notation": "j.M",
+      "name": "Fauchage Aérien Cranté",
+      "type": "air_medium"
+    },
+    {
+      "xbox_input": "Saut + B",
+      "engine_notation": "j.H",
+      "name": "Écrasement Tombant",
+      "type": "air_heavy"
+    },
+    {
+      "xbox_input": "LB (ou X + A)",
+      "engine_notation": "L+M",
+      "name": "Écrasement du Clan",
+      "type": "throw"
+    },
+    {
+      "xbox_input": "LT",
+      "engine_notation": "Taunt",
+      "name": "Cri de Guerre de Tirigaz",
+      "type": "taunt"
+    },
+    {
+      "xbox_input": "↓ ↘ → + X / Y / B (ou → + A)",
+      "engine_notation": "236L/M/H",
+      "name": "Fendoir de Tirigaz",
+      "type": "special_slam_armor_on_B"
+    },
+    {
+      "xbox_input": "↓ ↙ ← + X / Y / B (ou ← + A)",
+      "engine_notation": "214L/M/H",
+      "name": "Charge de Loup Noir",
+      "type": "special_rush_armor_on_YB"
+    },
+    {
+      "xbox_input": "↓ ↘ → ↓ ↘ → + RT (ou RT)",
+      "engine_notation": "236236H",
+      "name": "Fureur de la Horde du Nord",
+      "type": "super_art"
+    }
+  ],
+  "voice_lines_fr": {
+    "intro_generic": "Du sang, du fer et des os brisés ! Viens mourir sous ma lame !",
+    "intro_vs_swordsman_weldyn": "Un joli pantin d'acier doré ! Voyons quel bruit fait ta boîte quand je l'ouvre !",
+    "taunt_LT": "Tu frappes comme un gobelin affamé ! Recommence !",
+    "special_236_fendoir": ["Fends la pierre !", "Crève !"],
+    "special_214_charge_loup": ["Hors de mon chemin !"],
+    "super_RT_fureur_horde": "Pour Barag Gór ! ÉCRASEZ-LES TOUS !",
+    "defeat": [
+      "Grrr... pas... pas par un homme de fer...",
+      "Le Nord... se vengera..."
+    ],
+    "victory_generic": "HAHAHA ! Voilà ce que valent les faibles devant les clans !",
+    "victory_vs_swordsman_weldyn": "Ton beau Sceptre ne t'a pas sauvé, chevalier ! Tes terres sont à nous !"
+  }
+}

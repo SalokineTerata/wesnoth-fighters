@@ -1,0 +1,30 @@
+{
+  "id": "stage_weldyn_courtyard",
+  "version": "v1.1",
+  "display_name": "Cour d'Honneur de la Citadelle de Weldyn",
+  "location": "Weldyn, Capitale du Royaume de Wesnoth",
+  "time_of_day": "Crépuscule doré / ardoise",
+  "adr_reference": "ADR-004 (Contraste d'arrière-plan maîtrisé pour détachement des silhouettes)",
+  "spatial_layers": {
+    "foreground_combat_plane": {
+      "floor": "Dallage de pierre calcaire royale gris-beige chaude à joints nets",
+      "gameplay_constraints": "Surface parfaitement plane, zéro obstacle, repères géométriques discrets d'espacement"
+    },
+    "midground": {
+      "props": [
+        "Colonnes royales cannelées et murets d'honneur bas",
+        "Braseros en fer forgé à flammes ambre-orangées",
+        "Bannières bleu royal (#1A3A7A) et or (#D4AF37) au blason du Sceptre de Feu"
+      ]
+    },
+    "background": {
+      "architecture": "Remparts crénelés de la Citadelle de Weldyn, tours de guet, porte fortifiée et beffroi lointain",
+      "readability_rule": "Luminance et saturation modérées avec brume atmosphérique pour garantir un fort contraste des combattants"
+    }
+  },
+  "audio_ambience": [
+    "Vent modéré dans les bannières royales",
+    "Crépitement grave des braseros",
+    "Résonance minérale des pas sur pierre calcaire"
+  ]
+}

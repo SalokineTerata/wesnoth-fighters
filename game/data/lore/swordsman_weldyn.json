@@ -1,0 +1,140 @@
+{
+  "id": "swordsman_weldyn",
+  "version": "v1.1",
+  "input_standard": "Xbox Controller First (mapping clavier configurable en option)",
+  "display_name": "Sir Konradin d'Elensefar",
+  "title": "Épéiste Loyaliste de Weldyn",
+  "wesnoth_unit": "Loyalist Swordsman",
+  "faction": "Loyalistes de Weldyn",
+  "alignment": "Lawful",
+  "origin": "Elensefar / Halstead / Weldyn",
+  "archetype": "All-Rounder / Footsies",
+  "visual_spec": {
+    "height_meters": 1.83,
+    "posture": "Droite, garde semi-latérale de duelliste militaire",
+    "palette": {
+      "primary_fabric": "#1A3A7A",
+      "trim_gold": "#D4AF37",
+      "steel_armor": "#9EA6B0",
+      "accent_ruby": "#A61C24"
+    },
+    "heraldry": "Sceptre de Feu stylisé sur tabard bleu royal bordé d'or",
+    "armor_details": [
+      "Cuirasse et tassettes en acier poli satiné avec usure de campagne",
+      "Épaulières asymétriques (gauche défensive à ailette, droite mobile)",
+      "Demi-heaume royal ouvert (visage dégagé pour lisibilité expressive)",
+      "Cape courte arrêtée strictement à mi-cuisse (jambes 100% visibles)"
+    ],
+    "weapon": "Épée longue bâtarde (une main et demie) à garde droite et pommeau massif en laiton"
+  },
+  "xbox_controls_reference": {
+    "X": "Coup Rapide (Light)",
+    "Y": "Coup Médian (Medium)",
+    "B": "Coup Lourd (Heavy)",
+    "A": "Coup Spécial / Compétence Martiale (Special)",
+    "LB": "Choppe / Déchoppe (ou X + A)",
+    "RB": "Ruée / Parade / Garde Macro",
+    "LT": "Provocation / Posture (Taunt)",
+    "RT": "Super Art (ou ↓ ↘ → ↓ ↘ → + RT)"
+  },
+  "moves": [
+    {
+      "xbox_input": "Stick/D-Pad Neutre + X",
+      "engine_notation": "5L",
+      "name": "Estoc de Garde",
+      "type": "light_standing"
+    },
+    {
+      "xbox_input": "↓ + X",
+      "engine_notation": "2L",
+      "name": "Taille Basse aux Grèves",
+      "type": "light_crouching_low"
+    },
+    {
+      "xbox_input": "Stick/D-Pad Neutre + Y",
+      "engine_notation": "5M",
+      "name": "Fauchage d'Halstead",
+      "type": "medium_standing"
+    },
+    {
+      "xbox_input": "↓ + Y",
+      "engine_notation": "2M",
+      "name": "Estoc Rampant",
+      "type": "medium_crouching_low"
+    },
+    {
+      "xbox_input": "Stick/D-Pad Neutre + B",
+      "engine_notation": "5H",
+      "name": "Grand Taillant du Sceptre",
+      "type": "heavy_standing"
+    },
+    {
+      "xbox_input": "↓ + B",
+      "engine_notation": "2H",
+      "name": "Fauche Montante d'Acier",
+      "type": "heavy_crouching_antiair"
+    },
+    {
+      "xbox_input": "Saut + X",
+      "engine_notation": "j.L",
+      "name": "Pointe en Chute",
+      "type": "air_light"
+    },
+    {
+      "xbox_input": "Saut + Y",
+      "engine_notation": "j.M",
+      "name": "Croissant de Garde",
+      "type": "air_medium"
+    },
+    {
+      "xbox_input": "Saut + B",
+      "engine_notation": "j.H",
+      "name": "Taille Plongeante d'Elensefar",
+      "type": "air_heavy"
+    },
+    {
+      "xbox_input": "LB (ou X + A)",
+      "engine_notation": "L+M",
+      "name": "Pommeau Royal",
+      "type": "throw"
+    },
+    {
+      "xbox_input": "LT",
+      "engine_notation": "Taunt",
+      "name": "Salut de la Citadelle",
+      "type": "taunt"
+    },
+    {
+      "xbox_input": "↓ ↘ → + X / Y / B (ou → + A)",
+      "engine_notation": "236L/M/H",
+      "name": "Fente Solaire de Weldyn",
+      "type": "special_advancing"
+    },
+    {
+      "xbox_input": "→ ↓ ↘ + X / Y / B (ou ↑ + A)",
+      "engine_notation": "623L/M/H",
+      "name": "Garde Montante d'Halstead",
+      "type": "special_antiair"
+    },
+    {
+      "xbox_input": "↓ ↘ → ↓ ↘ → + RT (ou RT)",
+      "engine_notation": "236236H",
+      "name": "Jugement de la Couronne",
+      "type": "super_art"
+    }
+  ],
+  "voice_lines_fr": {
+    "intro_generic": "Par l'acier de Weldyn et la mémoire d'Haldric, garde ta lame haute !",
+    "intro_vs_grunt_northerner": "Arrière, brute des Terres du Nord ! La Citadelle ne pliera jamais devant ta horde !",
+    "taunt_LT": "Ta garde est ouverte. Apprends la discipline royale.",
+    "special_236_fente_solaire": ["Fente royale !", "Transperce !"],
+    "special_623_garde_montante": ["Garde d'Halstead !"],
+    "super_RT_jugement_couronne": "Au nom du Sceptre de Feu... À genoux !",
+    "defeat": [
+      "Mon bras faiblit... mais Weldyn tiendra...",
+      "Impossible... la ligne est rompue..."
+    ],
+    "victory_generic": "La victoire appartient à ceux qui respectent l'acier et le devoir.",
+    "victory_vs_grunt_northerner": "Retourne hurler dans les neiges de Tirigaz, guerrier. Ces pierres sont royales."
+  }
+}

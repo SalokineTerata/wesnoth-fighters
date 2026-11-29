@@ -1,0 +1,14 @@
+{
+  "mcpServers": {
+    "wesnoth-studio-v2-mcp": {
+      "command": "python",
+      "args": [
+        "D:/dev/wesnoth-fighters/studio/mcp/wesnoth_v2_mcp_server.py"
+      ],
+      "env": {
+        "PYTHONIOENCODING": "utf-8",
+        "WESNOTH_STUDIO_ROOT": "D:/dev/wesnoth-fighters"
+      }
+    }
+  }
+}

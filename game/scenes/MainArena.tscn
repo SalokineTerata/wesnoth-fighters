@@ -1,0 +1,46 @@
+[gd_scene load_steps=11 format=3]
+
+[ext_resource type="Script" path="res://scripts/main/MainArenaController.gd" id="1_ctrl"]
+[ext_resource type="PackedScene" path="res://assets/stages/stage_weldyn_courtyard.glb" id="2_stage"]
+[ext_resource type="Script" path="res://scripts/visual/ArenaVisualDirector.gd" id="3_vis"]
+[ext_resource type="Script" path="res://scripts/visual/FightingCamera25D.gd" id="4_cam"]
+[ext_resource type="Script" path="res://scripts/visual/CombatVFXManager.gd" id="5_vfx"]
+[ext_resource type="Script" path="res://scripts/audio/CombatAudioManager.gd" id="6_aud"]
+[ext_resource type="Script" path="res://scripts/ui/CombatHUD.gd" id="7_hud"]
+[ext_resource type="Script" path="res://scripts/ui/FrameDataOverlay.gd" id="8_fd"]
+[ext_resource type="Script" path="res://scripts/ui/TitleAndSelectOverlay.gd" id="9_title"]
+
+[node name="MainArena" type="Node3D"]
+script = ExtResource("1_ctrl")
+
+[node name="StageRoot" type="Node3D" parent="."]
+
+[node name="WeldynCourtyard" parent="StageRoot" instance=ExtResource("2_stage")]
+
+[node name="ArenaVisualDirector" type="Node3D" parent="."]
+script = ExtResource("3_vis")
+
+[node name="FightingCamera25D" type="Camera3D" parent="."]
+fov = 24.0
+current = true
+script = ExtResource("4_cam")
+
+[node name="FightersRoot" type="Node3D" parent="."]
+
+[node name="CombatVFXManager" type="Node3D" parent="."]
+script = ExtResource("5_vfx")
+
+[node name="CombatAudioManager" type="Node" parent="."]
+script = ExtResource("6_aud")
+
+[node name="CombatHUD" type="CanvasLayer" parent="."]
+layer = 10
+script = ExtResource("7_hud")
+
+[node name="FrameDataOverlay" type="CanvasLayer" parent="."]
+layer = 20
+script = ExtResource("8_fd")
+
+[node name="TitleAndSelectOverlay" type="CanvasLayer" parent="."]
+layer = 30
+script = ExtResource("9_title")

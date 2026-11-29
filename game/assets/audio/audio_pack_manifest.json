@@ -1,0 +1,228 @@
+{
+  "pack_code": "AUDIO-PACK-V11-FGC",
+  "version": "v1.1",
+  "license": "CC0-Studio-DSP",
+  "adr_compliance": [
+    "ADR-004"
+  ],
+  "sample_rate_hz": 44100,
+  "format": "PCM 16-bit Stereo WAV",
+  "buses": {
+    "Master": {
+      "limiter_ceiling_dbfs": -0.8
+    },
+    "BGM": {
+      "nominal_db": -2.0,
+      "duck_reduction_db": -6.0,
+      "duck_hold_ms": 350
+    },
+    "SFX": {
+      "nominal_db": 0.0,
+      "pitch_variation_range": [
+        0.95,
+        1.05
+      ]
+    },
+    "Voice": {
+      "nominal_db": 0.0
+    },
+    "UI": {
+      "nominal_db": -2.0
+    }
+  },
+  "zero_clipping_verified": true,
+  "assets": [
+    {
+      "file": "game/assets/audio/sfx_hit_light.wav",
+      "size_bytes": 31830,
+      "sample_rate_hz": 44100,
+      "channels": 2,
+      "bit_depth": 16,
+      "duration_s": 0.18,
+      "max_volume_dbfs": -1.5,
+      "mean_volume_dbfs": -17.8,
+      "integrated_lufs": -70.0,
+      "true_peak_dbfs": -1.5,
+      "zero_clipping_pass": true,
+      "description": "Impact leger d'epee/griffe",
+      "category": "SFX",
+      "bus": "SFX"
+    },
+    {
+      "file": "game/assets/audio/sfx_hit_medium.wav",
+      "size_bytes": 49470,
+      "sample_rate_hz": 44100,
+      "channels": 2,
+      "bit_depth": 16,
+      "duration_s": 0.28,
+      "max_volume_dbfs": -1.5,
+      "mean_volume_dbfs": -16.8,
+      "integrated_lufs": -70.0,
+      "true_peak_dbfs": -1.5,
+      "zero_clipping_pass": true,
+      "description": "Taille d'acier / entaille franche",
+      "category": "SFX",
+      "bus": "SFX"
+    },
+    {
+      "file": "game/assets/audio/sfx_hit_heavy.wav",
+      "size_bytes": 79458,
+      "sample_rate_hz": 44100,
+      "channels": 2,
+      "bit_depth": 16,
+      "duration_s": 0.45,
+      "max_volume_dbfs": -1.5,
+      "mean_volume_dbfs": -14.1,
+      "integrated_lufs": -12.5,
+      "true_peak_dbfs": -1.5,
+      "zero_clipping_pass": true,
+      "description": "Fracas d'armure lourd + onde grave",
+      "category": "SFX",
+      "bus": "SFX"
+    },
+    {
+      "file": "game/assets/audio/sfx_block_guard.wav",
+      "size_bytes": 38886,
+      "sample_rate_hz": 44100,
+      "channels": 2,
+      "bit_depth": 16,
+      "duration_s": 0.22,
+      "max_volume_dbfs": -1.5,
+      "mean_volume_dbfs": -18.1,
+      "integrated_lufs": -70.0,
+      "true_peak_dbfs": -1.5,
+      "zero_clipping_pass": true,
+      "description": "Parade metallique mate absorbee sans sub-bass (ADR-004)",
+      "category": "SFX",
+      "bus": "SFX"
+    },
+    {
+      "file": "game/assets/audio/sfx_counter_parry.wav",
+      "size_bytes": 97098,
+      "sample_rate_hz": 44100,
+      "channels": 2,
+      "bit_depth": 16,
+      "duration_s": 0.55,
+      "max_volume_dbfs": -1.5,
+      "mean_volume_dbfs": -16.2,
+      "integrated_lufs": -13.3,
+      "true_peak_dbfs": -1.5,
+      "zero_clipping_pass": true,
+      "description": "Carillon metallique heroique + resonance grave",
+      "category": "SFX",
+      "bus": "SFX"
+    },
+    {
+      "file": "game/assets/audio/sfx_swing_whoosh.wav",
+      "size_bytes": 28302,
+      "sample_rate_hz": 44100,
+      "channels": 2,
+      "bit_depth": 16,
+      "duration_s": 0.16,
+      "max_volume_dbfs": -3.0,
+      "mean_volume_dbfs": -17.8,
+      "integrated_lufs": -70.0,
+      "true_peak_dbfs": -3.0,
+      "zero_clipping_pass": true,
+      "description": "Fendement d'air d'arme blanche",
+      "category": "SFX",
+      "bus": "SFX"
+    },
+    {
+      "file": "game/assets/audio/sfx_throw_tech.wav",
+      "size_bytes": 44178,
+      "sample_rate_hz": 44100,
+      "channels": 2,
+      "bit_depth": 16,
+      "duration_s": 0.25,
+      "max_volume_dbfs": -1.5,
+      "mean_volume_dbfs": -12.2,
+      "integrated_lufs": -70.0,
+      "true_peak_dbfs": -1.5,
+      "zero_clipping_pass": true,
+      "description": "Choc d'epaule / dechoppe",
+      "category": "SFX",
+      "bus": "SFX"
+    },
+    {
+      "file": "game/assets/audio/sfx_super_flash.wav",
+      "size_bytes": 123554,
+      "sample_rate_hz": 44100,
+      "channels": 2,
+      "bit_depth": 16,
+      "duration_s": 0.7,
+      "max_volume_dbfs": -1.5,
+      "mean_volume_dbfs": -14.6,
+      "integrated_lufs": -14.0,
+      "true_peak_dbfs": -1.5,
+      "zero_clipping_pass": true,
+      "description": "Accord dramatique cuivres/enclume Super 236236H",
+      "category": "SFX",
+      "bus": "SFX"
+    },
+    {
+      "file": "game/assets/audio/sfx_ko_bell.wav",
+      "size_bytes": 211758,
+      "sample_rate_hz": 44100,
+      "channels": 2,
+      "bit_depth": 16,
+      "duration_s": 1.2,
+      "max_volume_dbfs": -1.5,
+      "mean_volume_dbfs": -18.8,
+      "integrated_lufs": -18.0,
+      "true_peak_dbfs": -1.5,
+      "zero_clipping_pass": true,
+      "description": "Glas royal de Weldyn + impact final KO",
+      "category": "SFX",
+      "bus": "SFX"
+    },
+    {
+      "file": "game/assets/audio/sfx_ui_move.wav",
+      "size_bytes": 15954,
+      "sample_rate_hz": 44100,
+      "channels": 2,
+      "bit_depth": 16,
+      "duration_s": 0.09,
+      "max_volume_dbfs": -6.0,
+      "mean_volume_dbfs": -20.2,
+      "integrated_lufs": -70.0,
+      "true_peak_dbfs": -6.0,
+      "zero_clipping_pass": true,
+      "description": "Navigation menu medievale-fantastique",
+      "category": "UI",
+      "bus": "UI"
+    },
+    {
+      "file": "game/assets/audio/sfx_ui_confirm.wav",
+      "size_bytes": 38886,
+      "sample_rate_hz": 44100,
+      "channels": 2,
+      "bit_depth": 16,
+      "duration_s": 0.22,
+      "max_volume_dbfs": -4.0,
+      "mean_volume_dbfs": -18.2,
+      "integrated_lufs": -70.0,
+      "true_peak_dbfs": -4.0,
+      "zero_clipping_pass": true,
+      "description": "Validation menu medievale-fantastique",
+      "category": "UI",
+      "bus": "UI"
+    },
+    {
+      "file": "game/assets/audio/bgm_weldyn_courtyard.wav",
+      "size_bytes": 4233678,
+      "sample_rate_hz": 44100,
+      "channels": 2,
+      "bit_depth": 16,
+      "duration_s": 24.0,
+      "max_volume_dbfs": -3.0,
+      "mean_volume_dbfs": -16.2,
+      "integrated_lufs": -14.0,
+      "true_peak_dbfs": -3.0,
+      "zero_clipping_pass": true,
+      "description": "Boucle musicale orchestrale Cour de Weldyn (24s, 128 BPM, Re mineur)",
+      "category": "BGM",
+      "bus": "BGM"
+    }
+  ]
+}

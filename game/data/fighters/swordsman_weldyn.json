@@ -1,0 +1,852 @@
+{
+  "id": "swordsman_weldyn",
+  "display_name": "Sir Konradin d'Elensefar",
+  "archetype": "All-Rounder / Footsies",
+  "version": "1.1",
+  "max_hp": 10000,
+  "max_meter": 1000,
+  "stats": {
+    "walk_fwd_speed": 65,
+    "walk_back_speed": 50,
+    "dash_fwd_speed": 145,
+    "dash_fwd_frames": 14,
+    "backdash_speed": 130,
+    "backdash_frames": 18,
+    "backdash_invuln_frames": 8,
+    "jump_pre_frames": 4,
+    "jump_vel_y": 210,
+    "jump_fwd_vel_x": 85,
+    "jump_back_vel_x": -72,
+    "gravity": 11,
+    "throw_range": 950,
+    "throw_tech_window": 8
+  },
+  "boxes": {
+    "pushbox": {
+      "x": -300,
+      "y": 0,
+      "w": 600,
+      "h": 1600
+    },
+    "hurtbox_stand": [
+      {
+        "x": -340,
+        "y": 0,
+        "w": 680,
+        "h": 1750
+      }
+    ],
+    "hurtbox_crouch": [
+      {
+        "x": -380,
+        "y": 0,
+        "w": 760,
+        "h": 1150
+      }
+    ],
+    "hurtbox_air": [
+      {
+        "x": -340,
+        "y": 150,
+        "w": 680,
+        "h": 1450
+      }
+    ]
+  },
+  "moves": {
+    "5L": {
+      "id": "5L",
+      "name": "Estoc de Garde",
+      "xbox_input": "Neutre + X (Rapide)",
+      "move_type": "normal",
+      "startup": 4,
+      "active": 3,
+      "recovery": 7,
+      "hitstun": 14,
+      "blockstun": 11,
+      "hitstop": 6,
+      "damage": 400,
+      "chip_damage": 0,
+      "meter_gain": 40,
+      "hit_level": "MID",
+      "pushback_hit": 260,
+      "pushback_block": 240,
+      "cancel_into": [
+        "5L",
+        "2L",
+        "5M",
+        "2M",
+        "5H",
+        "2H",
+        "special",
+        "super"
+      ],
+      "pushbox": {
+        "x": -300,
+        "y": 0,
+        "w": 600,
+        "h": 1600
+      },
+      "hurtboxes": [
+        {
+          "x": -340,
+          "y": 0,
+          "w": 760,
+          "h": 1750
+        }
+      ],
+      "hitboxes": [
+        {
+          "x": 200,
+          "y": 1000,
+          "w": 780,
+          "h": 320
+        }
+      ]
+    },
+    "2L": {
+      "id": "2L",
+      "name": "Taille Basse aux Greves",
+      "xbox_input": "↓ + X",
+      "move_type": "normal",
+      "crouching": true,
+      "startup": 5,
+      "active": 3,
+      "recovery": 8,
+      "hitstun": 14,
+      "blockstun": 11,
+      "hitstop": 6,
+      "damage": 350,
+      "chip_damage": 0,
+      "meter_gain": 35,
+      "hit_level": "LOW",
+      "pushback_hit": 250,
+      "pushback_block": 230,
+      "cancel_into": [
+        "2L",
+        "5M",
+        "2M",
+        "5H",
+        "2H",
+        "special",
+        "super"
+      ],
+      "pushbox": {
+        "x": -300,
+        "y": 0,
+        "w": 600,
+        "h": 1150
+      },
+      "hurtboxes": [
+        {
+          "x": -380,
+          "y": 0,
+          "w": 820,
+          "h": 1150
+        }
+      ],
+      "hitboxes": [
+        {
+          "x": 180,
+          "y": 50,
+          "w": 820,
+          "h": 340
+        }
+      ]
+    },
+    "5M": {
+      "id": "5M",
+      "name": "Fauchage d'Halstead",
+      "xbox_input": "Neutre + Y (Médian)",
+      "move_type": "normal",
+      "startup": 7,
+      "active": 4,
+      "recovery": 13,
+      "hitstun": 18,
+      "blockstun": 14,
+      "hitstop": 10,
+      "damage": 700,
+      "chip_damage": 0,
+      "meter_gain": 70,
+      "hit_level": "MID",
+      "pushback_hit": 360,
+      "pushback_block": 320,
+      "cancel_into": [
+        "5H",
+        "2H",
+        "special",
+        "super"
+      ],
+      "pushbox": {
+        "x": -300,
+        "y": 0,
+        "w": 600,
+        "h": 1600
+      },
+      "hurtboxes": [
+        {
+          "x": -340,
+          "y": 0,
+          "w": 820,
+          "h": 1750
+        }
+      ],
+      "hitboxes": [
+        {
+          "x": 220,
+          "y": 850,
+          "w": 1050,
+          "h": 420
+        }
+      ]
+    },
+    "2M": {
+      "id": "2M",
+      "name": "Estoc Rampant",
+      "xbox_input": "↓ + Y",
+      "move_type": "normal",
+      "crouching": true,
+      "startup": 8,
+      "active": 4,
+      "recovery": 14,
+      "hitstun": 18,
+      "blockstun": 14,
+      "hitstop": 10,
+      "damage": 650,
+      "chip_damage": 0,
+      "meter_gain": 65,
+      "hit_level": "LOW",
+      "pushback_hit": 340,
+      "pushback_block": 300,
+      "cancel_into": [
+        "5H",
+        "2H",
+        "special",
+        "super"
+      ],
+      "pushbox": {
+        "x": -300,
+        "y": 0,
+        "w": 600,
+        "h": 1150
+      },
+      "hurtboxes": [
+        {
+          "x": -380,
+          "y": 0,
+          "w": 880,
+          "h": 1150
+        }
+      ],
+      "hitboxes": [
+        {
+          "x": 200,
+          "y": 60,
+          "w": 1120,
+          "h": 360
+        }
+      ]
+    },
+    "5H": {
+      "id": "5H",
+      "name": "Grand Taillant du Sceptre",
+      "xbox_input": "Neutre + B (Lourd)",
+      "move_type": "normal",
+      "startup": 11,
+      "active": 5,
+      "recovery": 18,
+      "hitstun": 23,
+      "blockstun": 17,
+      "hitstop": 14,
+      "damage": 1050,
+      "chip_damage": 0,
+      "meter_gain": 100,
+      "hit_level": "MID",
+      "pushback_hit": 480,
+      "pushback_block": 420,
+      "cancel_into": [
+        "special",
+        "super"
+      ],
+      "pushbox": {
+        "x": -300,
+        "y": 0,
+        "w": 600,
+        "h": 1600
+      },
+      "hurtboxes": [
+        {
+          "x": -340,
+          "y": 0,
+          "w": 860,
+          "h": 1750
+        }
+      ],
+      "hitboxes": [
+        {
+          "x": 240,
+          "y": 750,
+          "w": 1240,
+          "h": 580
+        }
+      ]
+    },
+    "2H": {
+      "id": "2H",
+      "name": "Fauche Montante d'Acier",
+      "xbox_input": "↓ + B",
+      "move_type": "normal",
+      "crouching": true,
+      "antiair": true,
+      "startup": 10,
+      "active": 5,
+      "recovery": 21,
+      "hitstun": 25,
+      "blockstun": 16,
+      "hitstop": 14,
+      "damage": 1000,
+      "chip_damage": 0,
+      "meter_gain": 95,
+      "hit_level": "MID",
+      "pushback_hit": 400,
+      "pushback_block": 360,
+      "cancel_into": [
+        "special",
+        "super"
+      ],
+      "pushbox": {
+        "x": -300,
+        "y": 0,
+        "w": 600,
+        "h": 1300
+      },
+      "hurtboxes": [
+        {
+          "x": -360,
+          "y": 0,
+          "w": 780,
+          "h": 1400
+        }
+      ],
+      "hitboxes": [
+        {
+          "x": 150,
+          "y": 700,
+          "w": 880,
+          "h": 1250
+        }
+      ]
+    },
+    "j.L": {
+      "id": "j.L",
+      "name": "Pointe en Chute",
+      "xbox_input": "Saut + X",
+      "move_type": "air_normal",
+      "airborne": true,
+      "startup": 4,
+      "active": 5,
+      "recovery": 8,
+      "hitstun": 14,
+      "blockstun": 10,
+      "hitstop": 6,
+      "damage": 400,
+      "chip_damage": 0,
+      "meter_gain": 40,
+      "hit_level": "HIGH",
+      "pushback_hit": 220,
+      "pushback_block": 200,
+      "cancel_into": [
+        "j.M",
+        "j.H"
+      ],
+      "pushbox": {
+        "x": -300,
+        "y": 150,
+        "w": 600,
+        "h": 1450
+      },
+      "hurtboxes": [
+        {
+          "x": -340,
+          "y": 150,
+          "w": 720,
+          "h": 1450
+        }
+      ],
+      "hitboxes": [
+        {
+          "x": 150,
+          "y": 250,
+          "w": 760,
+          "h": 520
+        }
+      ]
+    },
+    "j.M": {
+      "id": "j.M",
+      "name": "Croissant de Garde",
+      "xbox_input": "Saut + Y",
+      "move_type": "air_normal",
+      "airborne": true,
+      "startup": 6,
+      "active": 5,
+      "recovery": 10,
+      "hitstun": 17,
+      "blockstun": 12,
+      "hitstop": 10,
+      "damage": 650,
+      "chip_damage": 0,
+      "meter_gain": 65,
+      "hit_level": "HIGH",
+      "pushback_hit": 280,
+      "pushback_block": 240,
+      "cancel_into": [
+        "j.H"
+      ],
+      "pushbox": {
+        "x": -300,
+        "y": 150,
+        "w": 600,
+        "h": 1450
+      },
+      "hurtboxes": [
+        {
+          "x": -340,
+          "y": 150,
+          "w": 760,
+          "h": 1450
+        }
+      ],
+      "hitboxes": [
+        {
+          "x": 180,
+          "y": 180,
+          "w": 920,
+          "h": 620
+        }
+      ]
+    },
+    "j.H": {
+      "id": "j.H",
+      "name": "Taille Plongeante d'Elensefar",
+      "xbox_input": "Saut + B",
+      "move_type": "air_normal",
+      "airborne": true,
+      "startup": 9,
+      "active": 6,
+      "recovery": 12,
+      "hitstun": 21,
+      "blockstun": 15,
+      "hitstop": 14,
+      "damage": 950,
+      "chip_damage": 0,
+      "meter_gain": 90,
+      "hit_level": "HIGH",
+      "pushback_hit": 360,
+      "pushback_block": 300,
+      "cancel_into": [],
+      "pushbox": {
+        "x": -300,
+        "y": 150,
+        "w": 600,
+        "h": 1450
+      },
+      "hurtboxes": [
+        {
+          "x": -340,
+          "y": 150,
+          "w": 780,
+          "h": 1450
+        }
+      ],
+      "hitboxes": [
+        {
+          "x": 160,
+          "y": 50,
+          "w": 1060,
+          "h": 720
+        }
+      ]
+    },
+    "236L": {
+      "id": "236L",
+      "name": "Fente Solaire de Weldyn (L)",
+      "xbox_input": "↓ ↘ → + X (ou → + A)",
+      "move_type": "special",
+      "startup": 11,
+      "active": 4,
+      "recovery": 17,
+      "hitstun": 20,
+      "blockstun": 15,
+      "hitstop": 12,
+      "damage": 900,
+      "chip_damage": 150,
+      "meter_gain": 100,
+      "hit_level": "MID",
+      "pushback_hit": 440,
+      "pushback_block": 380,
+      "velocity_x": 85,
+      "velocity_active_frames": 8,
+      "knockdown": false,
+      "cancel_into": [
+        "super"
+      ],
+      "pushbox": {
+        "x": -300,
+        "y": 0,
+        "w": 600,
+        "h": 1600
+      },
+      "hurtboxes": [
+        {
+          "x": -300,
+          "y": 0,
+          "w": 840,
+          "h": 1700
+        }
+      ],
+      "hitboxes": [
+        {
+          "x": 260,
+          "y": 780,
+          "w": 1120,
+          "h": 480
+        }
+      ]
+    },
+    "236M": {
+      "id": "236M",
+      "name": "Fente Solaire de Weldyn (M)",
+      "xbox_input": "↓ ↘ → + Y (ou → + A)",
+      "move_type": "special",
+      "startup": 14,
+      "active": 5,
+      "recovery": 19,
+      "hitstun": 22,
+      "blockstun": 16,
+      "hitstop": 14,
+      "damage": 1100,
+      "chip_damage": 200,
+      "meter_gain": 120,
+      "hit_level": "MID",
+      "pushback_hit": 520,
+      "pushback_block": 420,
+      "velocity_x": 115,
+      "velocity_active_frames": 10,
+      "knockdown": false,
+      "cancel_into": [
+        "super"
+      ],
+      "pushbox": {
+        "x": -300,
+        "y": 0,
+        "w": 600,
+        "h": 1600
+      },
+      "hurtboxes": [
+        {
+          "x": -300,
+          "y": 0,
+          "w": 860,
+          "h": 1700
+        }
+      ],
+      "hitboxes": [
+        {
+          "x": 260,
+          "y": 780,
+          "w": 1220,
+          "h": 500
+        }
+      ]
+    },
+    "236H": {
+      "id": "236H",
+      "name": "Fente Solaire de Weldyn (H)",
+      "xbox_input": "↓ ↘ → + B (ou → + A)",
+      "move_type": "special",
+      "startup": 17,
+      "active": 6,
+      "recovery": 21,
+      "hitstun": 26,
+      "blockstun": 18,
+      "hitstop": 16,
+      "damage": 1350,
+      "chip_damage": 250,
+      "meter_gain": 140,
+      "hit_level": "MID",
+      "pushback_hit": 640,
+      "pushback_block": 480,
+      "velocity_x": 140,
+      "velocity_active_frames": 12,
+      "knockdown": true,
+      "cancel_into": [
+        "super"
+      ],
+      "pushbox": {
+        "x": -300,
+        "y": 0,
+        "w": 600,
+        "h": 1600
+      },
+      "hurtboxes": [
+        {
+          "x": -300,
+          "y": 0,
+          "w": 880,
+          "h": 1700
+        }
+      ],
+      "hitboxes": [
+        {
+          "x": 260,
+          "y": 760,
+          "w": 1320,
+          "h": 540
+        }
+      ]
+    },
+    "623L": {
+      "id": "623L",
+      "name": "Garde Montante d'Halstead (L)",
+      "xbox_input": "→ ↓ ↘ + X (ou ↑ + A)",
+      "move_type": "special",
+      "antiair": true,
+      "startup": 5,
+      "active": 6,
+      "recovery": 24,
+      "hitstun": 24,
+      "blockstun": 16,
+      "hitstop": 14,
+      "damage": 950,
+      "chip_damage": 150,
+      "meter_gain": 110,
+      "hit_level": "MID",
+      "pushback_hit": 460,
+      "pushback_block": 380,
+      "invuln_air": [
+        1,
+        6
+      ],
+      "velocity_x": 35,
+      "velocity_y": 140,
+      "velocity_active_frames": 6,
+      "knockdown": true,
+      "cancel_into": [],
+      "pushbox": {
+        "x": -300,
+        "y": 0,
+        "w": 600,
+        "h": 1600
+      },
+      "hurtboxes": [
+        {
+          "x": -320,
+          "y": 0,
+          "w": 680,
+          "h": 1800
+        }
+      ],
+      "hitboxes": [
+        {
+          "x": 120,
+          "y": 400,
+          "w": 780,
+          "h": 1450
+        }
+      ]
+    },
+    "623M": {
+      "id": "623M",
+      "name": "Garde Montante d'Halstead (M)",
+      "xbox_input": "→ ↓ ↘ + Y (ou ↑ + A)",
+      "move_type": "special",
+      "antiair": true,
+      "startup": 6,
+      "active": 8,
+      "recovery": 28,
+      "hitstun": 26,
+      "blockstun": 18,
+      "hitstop": 15,
+      "damage": 1150,
+      "chip_damage": 200,
+      "meter_gain": 130,
+      "hit_level": "MID",
+      "pushback_hit": 520,
+      "pushback_block": 420,
+      "invuln_air": [
+        1,
+        8
+      ],
+      "velocity_x": 45,
+      "velocity_y": 170,
+      "velocity_active_frames": 8,
+      "knockdown": true,
+      "cancel_into": [],
+      "pushbox": {
+        "x": -300,
+        "y": 0,
+        "w": 600,
+        "h": 1600
+      },
+      "hurtboxes": [
+        {
+          "x": -320,
+          "y": 0,
+          "w": 680,
+          "h": 1800
+        }
+      ],
+      "hitboxes": [
+        {
+          "x": 120,
+          "y": 400,
+          "w": 840,
+          "h": 1550
+        }
+      ]
+    },
+    "623H": {
+      "id": "623H",
+      "name": "Garde Montante d'Halstead (H)",
+      "xbox_input": "→ ↓ ↘ + B (ou ↑ + A)",
+      "move_type": "special",
+      "antiair": true,
+      "startup": 6,
+      "active": 10,
+      "recovery": 32,
+      "hitstun": 28,
+      "blockstun": 20,
+      "hitstop": 16,
+      "damage": 1400,
+      "chip_damage": 250,
+      "meter_gain": 150,
+      "hit_level": "MID",
+      "pushback_hit": 600,
+      "pushback_block": 460,
+      "invuln_full": [
+        1,
+        6
+      ],
+      "velocity_x": 55,
+      "velocity_y": 195,
+      "velocity_active_frames": 10,
+      "knockdown": true,
+      "cancel_into": [],
+      "pushbox": {
+        "x": -300,
+        "y": 0,
+        "w": 600,
+        "h": 1600
+      },
+      "hurtboxes": [
+        {
+          "x": -320,
+          "y": 0,
+          "w": 680,
+          "h": 1800
+        }
+      ],
+      "hitboxes": [
+        {
+          "x": 120,
+          "y": 400,
+          "w": 900,
+          "h": 1650
+        }
+      ]
+    },
+    "throw": {
+      "id": "throw",
+      "name": "Pommeau Royal",
+      "xbox_input": "LB (ou X + A)",
+      "move_type": "throw",
+      "startup": 5,
+      "active": 3,
+      "recovery": 22,
+      "hitstun": 0,
+      "blockstun": 0,
+      "hitstop": 10,
+      "damage": 1100,
+      "chip_damage": 0,
+      "meter_gain": 100,
+      "hit_level": "THROW",
+      "pushback_hit": 750,
+      "pushback_block": 0,
+      "throw_range": 950,
+      "knockdown": true,
+      "cancel_into": [],
+      "pushbox": {
+        "x": -300,
+        "y": 0,
+        "w": 600,
+        "h": 1600
+      },
+      "hurtboxes": [
+        {
+          "x": -340,
+          "y": 0,
+          "w": 680,
+          "h": 1750
+        }
+      ],
+      "hitboxes": [
+        {
+          "x": 0,
+          "y": 300,
+          "w": 950,
+          "h": 1200
+        }
+      ]
+    },
+    "236236H": {
+      "id": "236236H",
+      "name": "Jugement de la Couronne",
+      "xbox_input": "RT (ou ↓ ↘ → ↓ ↘ → + B / RT)",
+      "move_type": "super",
+      "meter_cost": 1000,
+      "startup": 7,
+      "active": 10,
+      "recovery": 28,
+      "hitstun": 34,
+      "blockstun": 22,
+      "hitstop": 18,
+      "damage": 2800,
+      "chip_damage": 450,
+      "meter_gain": 0,
+      "hit_level": "MID",
+      "pushback_hit": 820,
+      "pushback_block": 560,
+      "invuln_full": [
+        1,
+        10
+      ],
+      "velocity_x": 135,
+      "velocity_active_frames": 10,
+      "knockdown": true,
+      "cancel_into": [],
+      "pushbox": {
+        "x": -300,
+        "y": 0,
+        "w": 600,
+        "h": 1600
+      },
+      "hurtboxes": [
+        {
+          "x": -320,
+          "y": 0,
+          "w": 840,
+          "h": 1800
+        }
+      ],
+      "hitboxes": [
+        {
+          "x": 200,
+          "y": 400,
+          "w": 1480,
+          "h": 1200
+        }
+      ]
+    }
+  }
+}
